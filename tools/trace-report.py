@@ -10,7 +10,7 @@ import re, sys, bisect, argparse
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--trace', required=True)
-    ap.add_argument('--symbols', default='config/symbols/main.dol.symbols.txt')
+    ap.add_argument('--symbols', default='config/symbols/GGSPA4/main.dol.symbols.txt')
     ap.add_argument('--top', type=int, default=20)
     a = ap.parse_args()
 

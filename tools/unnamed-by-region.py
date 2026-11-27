@@ -15,7 +15,7 @@ So this sorts the remaining work by whether a reference exists for it, and
 prints the ones that can actually be identified. Aiming at the raw count
 sends the effort at the three quarters that cannot move.
 
-Regions come from config/symbols/main.dol.files.txt, which was established by
+Regions come from config/symbols/GGSPA4/main.dol.files.txt, which was established by
 stage 5e's __FILE__ evidence - they are not guessed from address ranges.
 """
 import argparse
@@ -26,7 +26,7 @@ import re
 # it is the only column that changes what work is possible.
 #
 # THE BOUNDARIES ARE COARSE AND TWO OF THEM ARE EVIDENCED RATHER THAN GUESSED.
-# 0x80046EF0 is where config/symbols/main.dol.files.txt places texPalette.c,
+# 0x80046EF0 is where config/symbols/GGSPA4/main.dol.files.txt places texPalette.c,
 # so the SDK's GX ends before it and what follows is Konami's own texture and
 # debug helpers - an earlier version of this table ran SDK GX to 0x8004A000
 # and duly reported `fn_8004701C` as a matchable SDK function when it is in
@@ -56,7 +56,7 @@ def region_of(addr):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--symbols", default="config/symbols/main.dol.symbols.txt")
+    ap.add_argument("--symbols", default="config/symbols/GGSPA4/main.dol.symbols.txt")
     ap.add_argument("--rel-asm",
                     default="build/phase0/out/mgso_pal/asm/auto_00_00000000_text.s")
     ap.add_argument("--boundaries", default="build/phase0/main.symbols.txt")

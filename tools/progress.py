@@ -38,7 +38,7 @@ def main():
     dol = funcs(P('build/phase0/main.symbols.txt'))
     rel = funcs(P('build/phase0/rel.symbols.txt'))
     named = {}
-    for l in open(P('config/symbols/main.dol.symbols.txt')):
+    for l in open(P('config/symbols/GGSPA4/main.dol.symbols.txt')):
         m = re.match(r'^\S+ 0x([0-9A-Fa-f]+) 0x\S+ (\S+)', l)
         if m: named[int(m.group(1), 16)] = m.group(2)
 
@@ -50,7 +50,7 @@ def main():
     # main.dol: their call sites are the overlay calling INTO the DOL, so a
     # REL-local name is not an SDK entry point and must not inflate them.
     rel_named = {}
-    for l in open(P('config/symbols/mgso_pal.rel.symbols.txt')):
+    for l in open(P('config/symbols/GGSPA4/mgso_pal.rel.symbols.txt')):
         m = re.match(r'^\S+ 0x([0-9A-Fa-f]+) 0x\S+ (\S+)', l)
         if m: rel_named[int(m.group(1), 16)] = m.group(2)
     sites = collections.Counter()
@@ -280,7 +280,7 @@ def check_origins():
         return 1
     bad = []
     for name in ('main.dol', 'mgso_pal.rel'):
-        path = 'config/symbols/%s.symbols.txt' % name
+        path = 'config/symbols/GGSPA4/%s.symbols.txt' % name
         for line in open(P(path)).read().splitlines():
             if line.lstrip().startswith('#') or not line.strip():
                 continue
@@ -331,7 +331,7 @@ def check(rows, avg):
     # its symbol total was 92 behind the maps when this check was written,
     # which is further than HANDOFF ever got because nothing recomputed it.
     total_symbols = sum(
-        sum(1 for line in open(P('config/symbols', f))
+        sum(1 for line in open(P('config/symbols/GGSPA4', f))
             if re.match(r'^\S+ 0x[0-9A-Fa-f]+ \S+ \S+ \S+\s*$', line))
         for f in ('main.dol.symbols.txt', 'mgso_pal.rel.symbols.txt'))
 

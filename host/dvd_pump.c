@@ -31,7 +31,7 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Guest addresses from config/symbols/main.dol.symbols.txt. These are the
+/* Guest addresses from config/symbols/GGSPA4/main.dol.symbols.txt. These are the
  * scheduler's public brackets, not internals. */
 #define GUEST_OSDisableScheduler 0x80022FF4u
 #define GUEST_OSEnableScheduler  0x80023034u

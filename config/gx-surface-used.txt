@@ -13,7 +13,7 @@
 #
 # Regenerate:
 #   tools/classify-rel.py --asm build/phase0/out/mgso_pal/asm/*_text.s \
-#       --symbols config/symbols/main.dol.symbols.txt --out build/phase0/rel-areas.txt
+#       --symbols config/symbols/GGSPA4/main.dol.symbols.txt --out build/phase0/rel-areas.txt
 #
 GXBegin
 GXCallDisplayList

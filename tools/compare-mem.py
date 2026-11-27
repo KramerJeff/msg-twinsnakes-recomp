@@ -22,7 +22,7 @@ named. A run of identical pages either side of one bad region is a finding;
 a uniform smear is a different one, and the shape says which.
 
     compare-mem.py <a.mem> <b.mem> [--page 4096] [--top 40]
-                   [--symbols config/symbols/main.dol.symbols.txt]
+                   [--symbols config/symbols/GGSPA4/main.dol.symbols.txt]
                    [--region 0x81200000:0x60000]
 
 `--region` restricts the report to one span. `--xfb <addr>:<w>x<h>` goes
@@ -44,7 +44,7 @@ MEM1_SIZE = 0x1800000
 
 
 def load_symbols(path):
-    """(addr, name) sorted, from config/symbols/*.symbols.txt."""
+    """(addr, name) sorted, from config/symbols/GGSPA4/*.symbols.txt."""
     syms = []
     try:
         with open(path) as f:
@@ -176,7 +176,7 @@ def main():
     page = int(opts.get('page', '4096'), 0)
     top = int(opts.get('top', '40'), 0)
     syms = load_symbols(opts.get('symbols',
-                                 'config/symbols/main.dol.symbols.txt'))
+                                 'config/symbols/GGSPA4/main.dol.symbols.txt'))
 
     a = open(args[0], 'rb').read()
     b = open(args[1], 'rb').read()

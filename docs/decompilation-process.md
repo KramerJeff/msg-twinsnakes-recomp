@@ -93,7 +93,7 @@ exact SDK, and symbol recovery would be pure manual analysis of 380 KB.
 
 **In:** `main.dol` + `decomp-toolkit`'s signature database.
 **Out:** 501 symbols in
-[`config/symbols/main.dol.symbols.txt`](../config/symbols/main.dol.symbols.txt),
+[`config/symbols/GGSPA4/main.dol.symbols.txt`](../config/symbols/GGSPA4/main.dol.symbols.txt),
 origin `dtk-sig`.
 
 ```sh
@@ -261,7 +261,7 @@ SDK libraries link contiguously, so an unnamed function surrounded by named
 functions of one library is probably in it.
 
 ```sh
-tools/attribute-library.py --symbols config/symbols/main.dol.symbols.txt \
+tools/attribute-library.py --symbols config/symbols/GGSPA4/main.dol.symbols.txt \
     --asm build/phase0/out/mgso_pal/asm/auto_00_00000000_text.s
 ```
 
@@ -522,7 +522,7 @@ named by its instruction sequence (this stage) or by a string it references
 ```sh
 python3 tools/name-by-messages.py --image discs/GGSPA4/disc1/sys/main.dol \
     --asm build/phase0/out/asm/*text*.s \
-    --symbols config/symbols/main.dol.symbols.txt \
+    --symbols config/symbols/GGSPA4/main.dol.symbols.txt \
     --boundaries build/phase0/main.symbols.txt \
     --sdk-src extern/dolsdk2004/src extern/tremor extern/ogg/src
 ```
@@ -572,7 +572,7 @@ A function's CALLEES can:
 
 ```sh
 python3 tools/match-callgraph.py --asm build/phase0/out/asm/*text*.s \
-    --symbols config/symbols/main.dol.symbols.txt \
+    --symbols config/symbols/GGSPA4/main.dol.symbols.txt \
     --boundaries build/phase0/main.symbols.txt \
     --sdk-src extern/dolsdk2004/src extern/tremor extern/ogg/src \
     --file-map build/phase0/files.txt --out callgraph.txt
@@ -613,7 +613,7 @@ bl   fn_80055B74          ; the allocator
 ```sh
 python3 tools/attribute-by-strings.py --dol discs/GGSPA4/disc1/sys/main.dol \
     --asm build/phase0/out/asm/*text*.s \
-    --symbols config/symbols/main.dol.symbols.txt --out files.txt
+    --symbols config/symbols/GGSPA4/main.dol.symbols.txt --out files.txt
 ```
 
 **21 source file names, 72 functions attributed, 0 ambiguous.** And a finding
@@ -630,8 +630,8 @@ the boot blocker located.
 python3 tools/attribute-by-strings.py --rel \
     --dol discs/GGSPA4/disc1/files/shared/mgso_pal.rel \
     --asm build/phase0/out/mgso_pal/asm/*.s \
-    --symbols config/symbols/main.dol.symbols.txt \
-    --out config/symbols/mgso_pal.rel.files.txt
+    --symbols config/symbols/GGSPA4/main.dol.symbols.txt \
+    --out config/symbols/GGSPA4/mgso_pal.rel.files.txt
 ```
 
 A REL is relocatable and **every section is based at zero**, so an address
@@ -737,7 +737,7 @@ these addresses, and **none are claimed**. Aligning by ordinal within a file
 would produce names with no valid origin, which is exactly what stage 5's
 rules refuse.
 
-The result is in `config/symbols/main.dol.files.txt`: **64 attributions**, of
+The result is in `config/symbols/GGSPA4/main.dol.files.txt`: **64 attributions**, of
 which 31 are functions already named, which is itself corroboration — the
 attribution agrees with the name in every case.
 
@@ -752,7 +752,7 @@ not merely belong to `framing.c` — it contains the allocation at
 ```sh
 python3 tools/match-source-order.py --file-map files.txt \
     --boundaries build/phase0/main.symbols.txt \
-    --symbols config/symbols/main.dol.symbols.txt \
+    --symbols config/symbols/GGSPA4/main.dol.symbols.txt \
     --src extern/tremor extern/ogg/src extern/dolsdk2004/src
 ```
 
@@ -817,7 +817,7 @@ that could move was the other quarter, and that is what this stage took.
 
 The region table in that tool is coarse and two of its boundaries are
 evidenced rather than assumed: `0x80046EF0` is where
-`config/symbols/main.dol.files.txt` places `texPalette.c`, and an earlier
+`config/symbols/GGSPA4/main.dol.files.txt` places `texPalette.c`, and an earlier
 version of the table that ran "SDK: GX" to `0x8004A000` duly reported
 `fn_8004701C` as a matchable SDK function when it is Konami's. The tool now
 says where its own boundaries came from, and defers to `main.dol.files.txt`.
@@ -1010,7 +1010,7 @@ not a claim about their identifier (the convention in
 `0x8004C318` carried **`DEMOBeforeRender`**, origin `callgraph`. It is wrong
 and has been withdrawn.
 
-1. **Locality.** `config/symbols/main.dol.files.txt` attributes `CR_System.c`
+1. **Locality.** `config/symbols/GGSPA4/main.dol.files.txt` attributes `CR_System.c`
    at `0x8004B6D8` and again at `0x8004C82C`, from this binary's own
    `__FILE__` strings. `0x8004C318` sits between them. It is Konami's code,
    not the SDK's demo library.
@@ -1176,7 +1176,7 @@ property to be measured per module, never assumed.)
 
 ```sh
 tools/match-by-callees.py \
-    --symbols config/symbols/main.dol.symbols.txt \
+    --symbols config/symbols/GGSPA4/main.dol.symbols.txt \
     --boundaries build/phase0/main.symbols.txt \
     --asm 'build/phase0/out/asm/*.s' \
     --reference extern/dolsdk2004/src
@@ -1278,7 +1278,7 @@ file, in order, so that every call pattern agrees at once?*
 
 ```sh
 tools/match-by-sequence.py \
-    --symbols config/symbols/main.dol.symbols.txt \
+    --symbols config/symbols/GGSPA4/main.dol.symbols.txt \
     --boundaries build/phase0/main.symbols.txt \
     --asm 'build/phase0/out/asm/*.s' \
     --reference extern/dolsdk2004/src
@@ -1412,7 +1412,7 @@ everywhere rather than by hand.
 
 ```sh
 tools/match-closed-regions.py \
-    --symbols config/symbols/main.dol.symbols.txt \
+    --symbols config/symbols/GGSPA4/main.dol.symbols.txt \
     --boundaries build/phase0/main.symbols.txt \
     --asm 'build/phase0/out/asm/*.s' \
     --reference extern/mkdd/libs extern/dolsdk2004/src
@@ -1632,7 +1632,7 @@ renderer code whatever it is called.
 ```sh
 tools/classify-rel.py \
     --asm build/phase0/out/mgso_pal/asm/auto_00_00000000_text.s \
-    --symbols config/symbols/main.dol.symbols.txt \
+    --symbols config/symbols/GGSPA4/main.dol.symbols.txt \
     --out build/phase0/rel-areas.txt
 ```
 

@@ -18,7 +18,9 @@ The finished port has three parts: generated code from both discs' executables, 
 
 ## Target game: Metal Gear Solid: The Twin Snakes
 
-**The bring-up target is the PAL release, disc ID GGSPA4** (retargeted 2026-09-18 from the North American GGSEA4: PAL is the dump that exists). Both discs share the ID; the disc number field at offset 0x06 of `boot.bin` distinguishes them, confirmed as 0x00 and 0x01. Every address, symbol and hash in the project is tied to this build; US (GGSEA4) and Japanese (GGSJA4) support are a later addition once PAL is complete.
+**The bring-up target is the PAL release, disc ID GGSPA4** (retargeted 2026-09-18 from the North American GGSEA4: PAL is the dump that exists). Both discs share the ID; the disc number field at offset 0x06 of `boot.bin` distinguishes them, confirmed as 0x00 and 0x01. Every address, symbol and hash in the project is tied to this build; Japanese (GGSJA4) support is a later addition once PAL is complete.
+
+**Regions are kept apart as data, not as code** (decided 2026-11-27, when the only discs this fork's owner has are US, GGSEA4). One codebase serves every region. Each region has its own `config/<GAMEID>.toml` and its own symbol folder `config/symbols/<GAMEID>/`, and the region is chosen when the game module is built, from the disc's ID. Nothing region-specific lives directly in `config/symbols/`; `tools/check-region-layout.py` enforces that as a test. US (GGSEA4) support is being added now, ahead of PAL being complete, because it is the only build this fork can test. PAL stays in the tree and is marked unverified while no one here can run it.
 
 PAL brings one complication the US build would not have: 50 Hz and 576i are the native display modes, which interacts with the frame-rate question below and with any phase-6 widescreen work. Check whether the game offers a 60 Hz mode at boot before assuming the 50 Hz timing is what the logic runs on.
 
@@ -221,8 +223,9 @@ recomp/
 ├── cmake/            toolchain files: msvc-x64, clang-linux, mingw cross
 ├── extern/           DolRecomp, SDL3, volk, VMA, spdlog (submodules or vcpkg)
 ├── config/
-│   ├── GGSPA4.toml   per-game config: SDK build, hashes of main.dol and the REL
-│   └── symbols/      symbols.txt and splits.txt recovered in phase 0
+│   ├── GGSPA4.toml   per-region config: SDK build, hashes of main.dol and the REL
+│   └── symbols/
+│       └── GGSPA4/   that region's symbol and file maps, recovered in phase 0
 ├── runtime/          the native SDK (no game knowledge)
 │   ├── os/  dvd/  gx/  vi/  pad/  ax/  card/  aram/
 │   ├── memory/       guest memory, byte-swap accessors, PPCContext
@@ -313,7 +316,7 @@ from ours.** It hashes the **extracted executables** — `main.dol` and
 independent of the container: NKit, redump, GCM, compressed or not, all
 yield the same executables. What it does reject is a different **revision**,
 and that rejection is the point rather than a limitation. Every address in
-`config/symbols/`, the whole patch table and the generated module are keyed
+`config/symbols/GGSPA4/`, the whole patch table and the generated module are keyed
 to GGSPA4's exact layout, so another revision would load and then fail in
 ways indistinguishable from our own bugs. Refusing at setup, naming the
 mismatch, is far kinder than that.

@@ -164,6 +164,26 @@ renderer.
 
 ---
 
+## STATE, 2026-11-27: THIS FORK HAS US DISCS, NOT PAL
+
+This fork's owner is Jeff. His discs are the US release, `GGSEA4` (read from
+both RVZ headers), and every address in this project is PAL `GGSPA4`. The
+decision (design document, "Target game") is to keep regions apart as data in
+one codebase and add US. First step done (F387): the PAL symbol maps now live
+in `config/symbols/GGSPA4/`, and a test keeps every region in its own folder.
+
+**Next, for US:**
+
+1. Extract both US discs, record their hashes in `config/GGSEA4.toml`.
+2. Measure how close the US executables are to PAL: line up function sizes
+   from the US build against `config/symbols/GGSPA4/`. This decides the cost.
+3. Transfer names into `config/symbols/GGSEA4/`, then move the ~270
+   hard-coded PAL addresses in `host/`, `runtime/` and `game/` into a
+   per-region table.
+
+The 2026-09-25 open problems below still stand, and need a working US build
+before this fork can test them.
+
 ## STATE, 2026-09-25: MENUS, CUTSCENES, THE CODEC AND THE DOCK ALL RUN
 
 The game boots, plays its intro, takes the menus, plays the Dock cutscene,
@@ -16329,3 +16349,26 @@ Ben asked whether the launcher does the one-time build yet: no - it needs
 DolRecomp (with LLVM) and a linker carried inside the port and built for
 each platform; next launcher milestone.
 
+
+### F387 — region data moved into per-region folders, and a test that keeps it there
+
+Believed: the symbol maps could stay where they were until a second region
+existed. Measured: this fork's discs are US (`GGSEA4` in both RVZ headers),
+so a second region exists now. Every consumer of the maps was found by
+search: `host/main.c` (default symbol folder), `host/dvd_pump.c`, and the
+tools `progress.py`, `resolve-addrs.py`, `compare-mem.py`, `trace-report.py`
+and `unnamed-by-region.py`.
+
+Result: the four PAL map files moved from `config/symbols/` to
+`config/symbols/GGSPA4/`, unchanged, and every consumer now names that folder.
+`tools/check-region-layout.py` runs as the `region_layout` test. It fails if
+a `config/<GAMEID>.toml` has no symbol folder, if the folder lacks the
+`main.dol` map or the map for the REL its toml names, if any map sits directly
+in `config/symbols/`, or if code under `host/ runtime/ game/ tools/ tests/`
+names a path in `config/symbols/` that skips the region folder. Written
+first and seen failing with 19 problems; its first pattern missed two
+paths `progress.py` builds at run time, and was widened until it caught them.
+`MGS_SYMBOLS` still overrides the folder. The REL map's file name
+(`mgso_pal.rel`) is still fixed in `host/symbols.c`; the US REL's name is not
+yet known, so that waits for the US extraction. Historical commands in
+findings above this one still show the old flat paths.

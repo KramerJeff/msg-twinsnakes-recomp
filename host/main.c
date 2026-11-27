@@ -1711,7 +1711,7 @@ int main(int argc, char** argv)
     /* Names for every address this host prints. MGS_SYMBOLS overrides the
      * location for a run started from somewhere other than the tree root. */
     mgs_symbols_load(getenv("MGS_SYMBOLS") ? getenv("MGS_SYMBOLS")
-                                           : "config/symbols");
+                                           : "config/symbols/GGSPA4");
 
     for (i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--disc1") && i + 1 < argc)       disc1_arg = argv[++i];

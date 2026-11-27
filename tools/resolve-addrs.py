@@ -120,11 +120,11 @@ def main():
         rel_base = int(args[i + 1], 0)
         del args[i:i + 2]
 
-    dol = load(os.path.join(ROOT, 'config/symbols/main.dol.symbols.txt'))
-    rel = load(os.path.join(ROOT, 'config/symbols/mgso_pal.rel.symbols.txt'),
+    dol = load(os.path.join(ROOT, 'config/symbols/GGSPA4/main.dol.symbols.txt'))
+    rel = load(os.path.join(ROOT, 'config/symbols/GGSPA4/mgso_pal.rel.symbols.txt'),
                bias=rel_base)
-    dol_f = load_files(os.path.join(ROOT, 'config/symbols/main.dol.files.txt'))
-    rel_f = load_files(os.path.join(ROOT, 'config/symbols/mgso_pal.rel.files.txt'),
+    dol_f = load_files(os.path.join(ROOT, 'config/symbols/GGSPA4/main.dol.files.txt'))
+    rel_f = load_files(os.path.join(ROOT, 'config/symbols/GGSPA4/mgso_pal.rel.files.txt'),
                        bias=rel_base)
     dol_k = [t[0] for t in dol]
     rel_k = [t[0] for t in rel]

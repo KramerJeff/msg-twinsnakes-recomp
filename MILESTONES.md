@@ -187,6 +187,21 @@ native function never would: the SRAM said MONO for weeks (F377).
 - [ ] Anything the engine does to hardware directly, bypassing the SDK,
       found by the register-access log and replaced per call site.
 
+## Regions: US added beside PAL (2026-11-27)
+
+This fork's discs are US (`GGSEA4`); everything above was built on PAL
+(`GGSPA4`). Regions are kept apart as data in one codebase (design document,
+"Target game"). PAL stays in the tree, **unverified** while no one here can
+run it.
+
+- [x] **Per-region folders** (F387): PAL maps in `config/symbols/GGSPA4/`,
+      every consumer updated, `region_layout` test enforces the layout.
+- [ ] Extract both US discs; hashes in `config/GGSEA4.toml`.
+- [ ] Measure how much of the US code lines up with the PAL map.
+- [ ] US symbol maps in `config/symbols/GGSEA4/`.
+- [ ] Hard-coded PAL addresses moved into a per-region table.
+- [ ] Game module built and booted from the US discs.
+
 ## Why this order
 
 **Phase 1 is deliberately throwaway.** Running under the Dolphin-derived
