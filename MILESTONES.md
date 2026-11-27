@@ -214,6 +214,8 @@ run it.
       F394): 43 per region, functions from the symbol map and data, unnamed
       code and layout values from `host-addresses.txt`. Not yet: the
       engine's addresses.
+- [x] **Setup and region build are scripts** (F395): `tools/setup-linux.sh`
+      and `tools/region-build.sh`, checked by the `setup_scripts` test.
 - [ ] **Game module built and booted from the US discs** — partly (F393,
       F394): built (`-DGAME_ID=GGSEA4`), runs 90 s headless behind
       `MGS_ALLOW_UNFINISHED_REGION=1` with 0 fallbacks; engine `.bss` at

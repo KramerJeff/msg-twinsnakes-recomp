@@ -27,7 +27,7 @@ The documents are large. Do not load them whole.
 4. **The findings (`HANDOFF.md` from `## Findings`, F1-F386)**: search them,
    do not read them. Use `grep -n "### F<n> "` for a number, and grep a
    symbol, address or env var to find what is already known about it. New
-   findings continue from **F395**.
+   findings continue from **F396**.
 
 Where the documents disagree, the README's top-line status ("phase 0, not
 playable") is stale. MILESTONES and HANDOFF are current: phase 2, with phase 3
@@ -107,6 +107,10 @@ flatpaks, and Docker for release builds, including the Windows `.exe`, which
 is cross-compiled with MinGW (`tools/windows-release/`). On Windows, WSL2 is
 the closest match. Native MSVC builds are untested upstream, and the design
 document notes MSVC is slow on the large generated files.
+
+On a new Ubuntu 24.04 machine or WSL2, `tools/setup-linux.sh` does all of
+this, plus DolRecomp, dtk and GXRuntime. `tools/region-build.sh <GAMEID>`
+extracts, generates, builds and boots one region's game module (F395).
 
 ```sh
 tools/bootstrap.sh                      # fetch the pinned deps (deps.lock) into extern/

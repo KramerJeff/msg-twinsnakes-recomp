@@ -196,6 +196,9 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
 8. Next: look at the US build in a real window (Jeff), find why audio does
    not start, and find the engine addresses in the US `mgso.rel` by content.
 
+A new machine is set up with `tools/setup-linux.sh`, and a region is built
+and booted with `tools/region-build.sh` (F395).
+
 The 2026-09-25 open problems below still stand, and need a working US build
 before this fork can test them.
 
@@ -16686,3 +16689,38 @@ Whether PAL's native build sees OSLink is not known here.
 - Audio: 2 mails to the DSP, AI stopped, 3 samples in 90 s. Not compared
   with a PAL run; unexplained.
 - US stays marked not ready.
+
+### F395 — one script sets a machine up, one builds and boots a region
+
+Moving this fork to another computer meant redoing steps that lived only in
+git-ignored helper scripts. They are now two committed scripts:
+
+- `tools/setup-linux.sh`: Ubuntu 24.04, native or WSL2. System packages
+  and SDL3 `release-3.4.14` (with sudo; `--no-packages` skips them), then
+  `tools/bootstrap.sh`, ModernGekko and RecompCore fetched sparsely at the
+  commits ModernGekko-Template's own submodules pin (edd460ad, 10f7ac4f),
+  DolRecomp with LLVM 20, dtk with `cargo-1.91`, the host and the tests.
+  No new pin: both commits are read from the pinned template.
+- `tools/region-build.sh <GAMEID> [stage...]`, stages `extract`,
+  `generate`, `module`, `boot`. Everything region-specific is read from
+  the tree: the REL path and hashes from `config/<GAMEID>.toml`, the guarded
+  entries from `k_patches_<GAMEID>`, `--rel-bss` from
+  `MGS_OVERLAY_BSS_ADDR`. `--dry-run` prints the commands.
+
+**Line endings.** On a Windows checkout with `core.autocrlf=true` every
+`tools/*.sh` had CRLF endings and none would run under WSL. `.gitattributes`
+now keeps `*.sh` LF. Config files stay CRLF there, so the script strips
+`\r` when it reads them; the first dry run failed on exactly that.
+
+**Tested.** `tests/test_setup_scripts.py` (ctest `setup_scripts`) checks
+that both scripts parse, that no `tools/*.sh` has CRLF, that an unknown game
+ID is refused, and that the dry runs for GGSEA4 and GGSPA4 name each
+region's REL, `--rel-bss`, patch table and `GAME_ID`. It failed first, with
+11 failures. Run for real on this PC: `extract` from the US disc 1 RVZ (475
+s, both hashes match), `module`, and `boot` (30 s, ends on the time limit).
+`setup-linux.sh --no-packages` was rerun on the existing WSL clone (59 s,
+everything present, 22/22 tests at that clone's commit).
+
+**Not tested:** the package and SDL3 steps on a fresh machine, and a real
+`generate` through the script (its commands match the dry run and F393's
+94-minute run).
