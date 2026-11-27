@@ -213,7 +213,10 @@ run it.
 - [ ] **Hard-coded PAL addresses looked up per region** — partly (F392):
       all 24 named SDK functions the host uses come from a per-region
       table. Not yet: unnamed code, data and engine addresses.
-- [ ] Game module built and booted from the US discs.
+- [ ] **Game module built and booted from the US discs** — partly (F393):
+      built (`-DGAME_ID=GGSEA4`) and booted headless behind
+      `MGS_ALLOW_UNFINISHED_REGION=1`; stops on a PAL address in
+      `host/dvd_pump.c`. Not yet: the engine `.bss` address for US.
 
 ## Why this order
 

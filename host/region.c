@@ -23,6 +23,13 @@ const MgsRegion* mgs_region_at(unsigned i)
     return i < mgs_region_count() ? &k_regions[i] : NULL;
 }
 
+int mgs_region_runnable(const MgsRegion* region, const char* allow_unfinished)
+{
+    if (!region) return 0;
+    if (region->ready) return 1;
+    return allow_unfinished && !strcmp(allow_unfinished, "1");
+}
+
 const MgsRegion* mgs_region_find(const char* game_id)
 {
     unsigned i;

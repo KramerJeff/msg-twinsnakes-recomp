@@ -28,6 +28,7 @@ endif()
 # image, where the engine's scratch allocator overwrites them, and does not
 # run on the current host.
 set(REL_BASE "0x7F008000" CACHE STRING "Virtual load address of the overlay")
+set(GAME_ID "GGSPA4" CACHE STRING "Disc ID of the release the module is built from")
 
 foreach(V DOL_GENERATED REL_GENERATED GXRUNTIME_DIR)
   if(NOT ${V})
@@ -183,7 +184,7 @@ target_include_directories(mgs_module PRIVATE
   "${DOL_GENERATED}"                 # module_export.c includes generated.h
   "${GXRUNTIME_DIR}/include" "${CHASSIS_ABI_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_definitions(mgs_module PRIVATE
-  DOLRECOMP_ENABLE_REPLACEMENTS=1 MODULE_GAME_ID="GGSPA4")
+  DOLRECOMP_ENABLE_REPLACEMENTS=1 MODULE_GAME_ID="${GAME_ID}")
 # The float helpers live here; see -fno-semantic-interposition above.
 if(NOT MSVC)
   target_compile_options(mgs_module PRIVATE -fno-fast-math -ffp-contract=off
@@ -198,7 +199,7 @@ target_link_libraries(mgs_module PRIVATE
   $<TARGET_OBJECTS:mgs_dispatch>
   m)   # the generated float paths call fmod/sqrt; libm is not implicit here
 set_target_properties(mgs_module PROPERTIES
-  OUTPUT_NAME "gGGSPA4_recomp" PREFIX ""
+  OUTPUT_NAME "g${GAME_ID}_recomp" PREFIX ""
   LINK_FLAGS "-Wl,--wrap=ppc_fp_available -Wl,--wrap=ppc_fp_raise_unavailable")
 
 # WHAT THE MODULE EXPORTS, from one list for every platform: module.exports

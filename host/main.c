@@ -1854,7 +1854,7 @@ int main(int argc, char** argv)
     overlay_line("DISC 1: %s  (%u FST ENTRIES)", disc1.game_id, disc1.fst.entry_count);
 
     region = mgs_region_find(disc1.game_id);
-    if (!region || !region->ready) {
+    if (!mgs_region_runnable(region, getenv("MGS_ALLOW_UNFINISHED_REGION"))) {
         fprintf(stderr, "disc 1 is %s: %s\n", disc1.game_id,
                 region ? "this release is not playable yet"
                        : "not The Twin Snakes (GGSPA4 or GGSEA4)");
@@ -1874,8 +1874,9 @@ int main(int argc, char** argv)
         guest_memory_free(&rt.mem);
         return 1;
     }
-    printf("region: %s, %s; %u SDK functions patched\n", region->game_id,
-           region->release, (unsigned)mgs_patch_count());
+    printf("region: %s, %s; %u SDK functions patched%s\n", region->game_id,
+           region->release, (unsigned)mgs_patch_count(),
+           region->ready ? "" : " (NOT READY: MGS_ALLOW_UNFINISHED_REGION=1)");
 
     memset(&disc2, 0, sizeof disc2);
     src2 = locate_disc(2u, disc2_arg, exe_dir_buf, path2, sizeof path2);

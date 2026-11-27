@@ -70,6 +70,14 @@ int main(void)
     for (i = 0u; i < mgs_region_count(); ++i)
         check_against_config(mgs_region_at(i));
 
+    CHECK(mgs_region_runnable(pal, NULL));
+    CHECK(mgs_region_runnable(pal, "0"));
+    CHECK(!mgs_region_runnable(us, NULL));
+    CHECK(!mgs_region_runnable(us, ""));
+    CHECK(!mgs_region_runnable(us, "0"));
+    CHECK(mgs_region_runnable(us, "1"));
+    CHECK(!mgs_region_runnable(NULL, "1"));
+
     if (failures) {
         printf("%d failure(s)\n", failures);
         return 1;

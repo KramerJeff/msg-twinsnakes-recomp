@@ -189,6 +189,10 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
 6. ~~Look up the named function addresses per region.~~ Done for all 24
    used in code (F392). Next: the unnamed, data and engine addresses, one at
    a time.
+7. The US module builds and boots with `MGS_ALLOW_UNFINISHED_REGION=1`, then
+   stops on a PAL address F392 missed (F393). Next: convert the 7 named
+   functions and `MGS_DOL_TEXT_END` F393 lists, boot again, and read the
+   engine's `.bss` address from the `[link]` line.
 
 The 2026-09-25 open problems below still stand, and need a working US build
 before this fork can test them.
@@ -16562,3 +16566,58 @@ symbol map, so for PAL each `MGS_GUEST()` is the literal it replaced. Not
 run against a PAL disc here (this fork has none). Still PAL-only: the
 unnamed addresses (one is the `trace_dsp_initcb` hook at 0x80032924), the
 low-memory and data addresses, and 19 engine addresses.
+
+### F393 — the US module builds and boots, then stops on a PAL address in `dvd_pump.c`
+
+**Built.** DolRecomp's LLVM backend (LLVM 20, all `tools/patches` applied),
+with upstream's recipe (the env vars in F362/F369) and the US region's own
+inputs:
+
+- main.dol: 387 s at `-j6` on 8 cores, 2,291 functions. The DOL's
+  `DOLRECOMP_EXTRA_ENTRIES` are the 390 DOL addresses the US engine relocates
+  against; `DOLRECOMP_GUARDED_ENTRIES` are the 39 `k_patches_GGSEA4` entries.
+- mgso.rel: 5,665 s (94 min), 21,576 functions, `--rel-base 0x7F008000`, and
+  `--rel-bss 0x8054A180`, **PAL's value, not yet measured for US**.
+- Both stages report executable memory writes (`generated_smc.txt`), as for
+  PAL. Not yet compared with PAL's report.
+- Module: `game/module` with the new `-DGAME_ID=GGSEA4`, 353 s,
+  `gGGSEA4_recomp.so`, 308 MB, 23,867 chunks.
+
+`host/region.c` gains `mgs_region_runnable()`: a region marked not ready
+runs only with `MGS_ALLOW_UNFINISHED_REGION=1`, and the host says so on its
+region line. `test_region` covers it.
+
+**Booted** headless, `MGS_NO_GPU=1`, 60 s. The SDK starts (EXI, SI, OS, DVD,
+VI, GX, PAD banners), the engine is read from disc (5,729,024 bytes), 67
+frames are drawn. Then:
+
+    [host] an instruction reached the fallback at 0x80022FF4:
+           native code resumed where it has no entry. Stopping.
+
+The last dispatches loop through the US idle thread (`OSYieldThread`,
+`SelectThread`, `DefaultSwitchThreadCallback`, `gp_poll_thread`). US
+0x80022FF4 is `OSGetSoundMode` + 0x40, the middle of a block. It is PAL's
+`OSDisableScheduler`, hard-coded as `GUEST_OSDisableScheduler` in
+`host/dvd_pump.c`. The US one is at 0x800239A8. No `[link]` line was printed,
+so the engine's `.bss` address is still unmeasured.
+
+**F392 missed files.** It converted `host/main.c` only. Still PAL-only, used
+in code:
+
+- Named functions, 7: `OSDisableScheduler`, `OSEnableScheduler`
+  (`dvd_pump.c`), `__OSSetInterruptHandler` (`heaps.c`),
+  `VIGetRetraceCount` (`module.c`), and in the module's `dispatch.c`
+  `OSLink`, `__OSSaveFPUContext`, `__OSLoadFPUContext`. The last two run on
+  every FPU switch (193 in this run), so these were PAL addresses called in
+  US code.
+- `MGS_DOL_TEXT_END` 0x80062050 in `dispatch.c`. The US text runs to at
+  least 0x80062234.
+- Data: `__CARDBlock` (main.c), `AXPB_DEFAULT_BASE`, `AX_COMP_TABLE` and the
+  debug reads at 0x8027DE98 (`ax_dsp.c`), `GUEST_DSP_CURR_TASK` and
+  `ENGINE_FRAME_BASE` (`interrupt.c`).
+- Unnamed code: the `trace_dsp_initcb`, `trace_alloc` and `trace_free` hooks
+  (main.c, trace only).
+- `MGS_OVERLAY_BSS_ADDR` (module.h), to measure.
+
+The module (`game/module`) does not link `runtime/os/guest_addrs.c`, so its
+four need another route than `MGS_GUEST()`.
