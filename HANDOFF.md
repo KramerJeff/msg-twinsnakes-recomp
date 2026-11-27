@@ -193,8 +193,14 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
    then stops on a PAL address F392 missed (F393).~~ Done (F394): every
    address F393 listed is per region, and the US build runs 90 s headless
    with 0 fallbacks. The engine's `.bss` is at 0x8054A180 in both regions.
-8. Next: look at the US build in a real window (Jeff), find why audio does
-   not start, and find the engine addresses in the US `mgso.rel` by content.
+8. Next: look at the US build in a real window (Jeff), ~~find why audio does
+   not start~~, and find the engine addresses in the US `mgso.rel` by content.
+   Audio does start (F398): the mixer runs and its output is not silent;
+   Jeff still has to listen to it. The window needs the Windows build:
+   the US Windows-target code is generated and the release scripts take a
+   game ID, but the DLL is not linked yet, because Docker Desktop on this
+   PC needs its WSL integration switched on and its disk image moved off
+   the full C: drive (F397).
 
 A new machine is set up with `tools/setup-linux.sh`, and a region is built
 and booted with `tools/region-build.sh` (F395). Both were run end to end on
@@ -16846,3 +16852,104 @@ first with 3 failures.
   login shell, which expands `$VAR` before bash sees it, and Git Bash
   rewrites `/home/...` arguments. `MSYS_NO_PATHCONV=1 wsl -e bash -c '...'`
   avoids both.
+
+### F397 — The release scripts were PAL-only; a US Windows build is generated but not linked
+
+**Believed.** The F385 MinGW route builds any region once DolRecomp is
+given `DOLRECOMP_LLVM_TARGET=x86_64-w64-windows-gnu`.
+
+**Measured.** The US Windows-target `generate` works unchanged through
+`region-build.sh` (`MGS_OUT=build/GGSEA4-win`): main.dol 63 s, `mgso.rel`
+1,051 s, 0 error lines in either log, 2,291 + 21,576 chunks (the same
+counts as the Linux-target generate), and the objects are COFF.
+
+The release scripts were PAL-only. `tools/windows-release/build.sh`
+hard-coded `mgso_pal.rel`, `discs/GGSPA4` and `gGGSPA4_recomp.dll`, never
+passed `-DGAME_ID` (the module's CMake default is GGSPA4), and its README
+said "European". `tools/linux-release/build.sh` copied `gGGSPA4_recomp.so`.
+The container mounted only the tree, so `extern/` or `discs/` reached
+through a symlink, or generated output kept elsewhere, would not resolve
+inside it.
+
+**Result.** `tools/windows-release/build.sh [--dry-run] [dol-gen rel-gen
+[GAMEID]]` takes the game ID (default GGSPA4, so PAL is unchanged), reads
+the REL path from `config/<ID>.toml`, passes `-DGAME_ID`, copies
+`g<ID>_recomp.dll`, keeps one module build directory per region, and mounts
+outside inputs read-only at their real paths. The TOML reader moved out of
+`region-build.sh` into `tools/region-config.sh` so both scripts share it;
+`region-build.sh`'s dry-run output is byte-identical for both regions.
+`region-build.sh` `module` and `boot` stay Linux-only and `module` refuses
+a Windows target. `linux-release/build.sh` takes the game ID from the
+module build's CMakeCache. `test_setup_scripts.py` dry-runs all of it.
+
+**Not done: the DLL link, and any run on Windows.** Nothing was built. On
+this PC:
+
+- Docker Desktop's WSL integration is off for Ubuntu-24.04, so `docker`
+  inside WSL refuses to run and Windows `docker.exe` cannot mount WSL
+  paths (`stat /run/guest-services/distro-services/ubuntu-24-04.sock: no
+  such file or directory`). It is a GUI setting: Settings > Resources >
+  WSL integration.
+- Starting Docker Desktop filled drive C: (about 7 GB free before; its
+  data image grew to 1.61 GB and free space fell to 7 MB while it ran).
+  `docker build` then failed with `read-only file system` and Docker's own
+  disk logged 36 write errors and remounted read-only. The Ubuntu disk
+  (a different device) logged none and `git fsck` is clean. Free space
+  came back to 6.9 GB when Docker Desktop stopped. Docker's disk image
+  should be moved to a drive with room before the next try.
+- `sudo` needs a password here, so MinGW cannot be installed in WSL
+  instead.
+
+The new mounts were checked by dry run only, not by a real `docker run`.
+
+**Also:** files written into WSL from Windows tools lose their executable
+bit (three scripts came back 100644). Check `git diff --summary` for mode
+changes before committing work done that way.
+
+### F398 — US audio does start; "2 mails, AI stopped" is the register model and reads the same on PAL
+
+**Believed** (F394, F396). Audio never starts on US: `audio: 2 mails to the
+DSP, AI control 0x00000046 (STOPPED, 48kHz), 3 samples counted`,
+unexplained.
+
+**Measured.** That line (`host/main.c`, the exit report) reads the
+register model's mailbox and AICR in `runtime/platform/mmio.c`. Sound has
+not been made there since the AX mixer (`host/ax_dsp.c`) took over. A
+fresh 60 s headless US boot prints, above that line:
+
+- `audio DMA: 1 transfers, 146953 blocks (36.74s of sound), running;
+  interrupts 7348 delivered`
+- `DSP task mails: 7348 posted; … 0 no current task` — one per audio-DMA
+  interrupt, so the US `__DSP_curr_task` is right.
+- `AX mixer: 7622 frames (38.1s of sound), 19928 voice-mixes, 50 loops`,
+  and `6549 of 7622 frames not silent`, peak 118.3% of full scale.
+- `[ai] the game started the audio interface at 32 kHz (AICR=0x00000021)`,
+  the text F333 recorded on PAL, and `[ax] AX compressor: the game's
+  table`, the run-time check of the US `__AXCompressorTable`.
+
+PAL printed the same control word in F176 (`AI control 0x00000046
+(STOPPED, 48kHz)`), and F221 counted two mailbox mails in a whole PAL run.
+The 4,407 frames held back as silence are the mix gate waiting on a guest
+running at 34-37 fps headless (F296), not an audio fault.
+
+**Result.** There is no regional audio fault to fix, and no code changed.
+The US addresses audio depends on (`__AXPB`, `__AXCompressorTable`,
+`__DSP_curr_task`, F394's table) are confirmed by their run-time effects.
+**Not yet heard:** `MGS_AUDIO_WAV` wrote 38 s of mixer output from this
+run for Jeff to listen to; a headless run opens no device and cannot judge
+how it sounds (F296, F332). No Dolphin reference was used: flatpak is not
+installed here and `sudo` needs a password.
+
+**To do:** the `audio:` line in the exit report is misleading and should
+be relabelled as the register model's state or removed.
+
+**"OSLink not observed" (F394) is not a US address error.** US
+`rel_loader_LoadRel` calls 0x8002148C by a direct branch (at 0x800067C4),
+and that function calls `Link` at 0x800211AC, as the map says. Both OSLink
+watches (`host/main.c` and `game/module/dispatch.c`) only see calls that
+pass through dispatch, and since F384 only the 39 patch-table entries are
+guarded, so OSLink's call is compiled direct and never seen. Inferred, not
+run: the same would happen on PAL today. Making it observable again means
+adding OSLink to the guarded entries and a re-`generate`. The watch feeds
+the `[link]` line and the engine heap dumps, which is one reason those
+dumps print nonsense on US (the other is the PAL heap-table address).

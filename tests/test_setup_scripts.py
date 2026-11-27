@@ -4,7 +4,8 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SCRIPTS = ["tools/setup-linux.sh", "tools/region-build.sh"]
+SCRIPTS = ["tools/setup-linux.sh", "tools/region-build.sh", "tools/region-config.sh",
+           "tools/windows-release/build.sh", "tools/linux-release/build.sh"]
 failures = []
 
 
@@ -55,6 +56,43 @@ if (ROOT / "tools/region-build.sh").is_file():
     r = subprocess.run(["bash", "tools/region-build.sh", "GGSEA4", "--dry-run", "boot"], cwd=ROOT,
                        capture_output=True, text=True, env={**os.environ, "MGS_STEPS": "12345"})
     check("MGS_STEPS=12345 " in r.stdout, "boot overrides an MGS_STEPS the caller set")
+
+    # module links a Linux .so; a Windows-target generate must not reach it.
+    r = subprocess.run(["bash", "tools/region-build.sh", "GGSEA4", "--dry-run", "module"], cwd=ROOT,
+                       capture_output=True, text=True,
+                       env={**os.environ, "DOLRECOMP_LLVM_TARGET": "x86_64-w64-windows-gnu"})
+    check(r.returncode != 0 and "windows-release" in r.stderr,
+          "region-build.sh module accepts a Windows-target generate")
+
+# The Windows release follows the game ID: the REL from config/<ID>.toml, the
+# module's name, -DGAME_ID, the README's release. No ID keeps it PAL.
+if (ROOT / "tools/windows-release/build.sh").is_file():
+    win = "tools/windows-release/build.sh"
+    expect = {
+        ("GGSEA4",): ["-DGAME_ID=GGSEA4", "files/shared/mgso.rel", "gGGSEA4_recomp.dll",
+                      "North American", "-DREL_BASE=0x7F008000"],
+        ("GGSPA4",): ["-DGAME_ID=GGSPA4", "files/shared/mgso_pal.rel", "gGGSPA4_recomp.dll",
+                      "European"],
+        (): ["-DGAME_ID=GGSPA4", "files/shared/mgso_pal.rel", "gGGSPA4_recomp.dll", "European"],
+    }
+    for ids, wants in expect.items():
+        r = run(win, "--dry-run", "/gen/dol", "/gen/rel", *ids)
+        what = ids[0] if ids else "default"
+        check(r.returncode == 0, f"windows build {what} dry run failed: {r.stderr.strip()}")
+        for want in wants:
+            check(want in r.stdout, f"windows build {what} dry run does not mention {want}")
+        # Generated output outside the tree is mounted, read-only.
+        check("-v /gen/dol:/gen/dol:ro" in r.stdout, f"windows build {what} does not mount the generated code")
+    r = run(win, "--dry-run")
+    check(r.returncode == 0 and "_recomp.dll" not in r.stdout, "windows build without a module dry run")
+    r = run(win, "--dry-run", "/gen/dol", "/gen/rel", "GALE01")
+    check(r.returncode != 0, "windows build accepts a game ID with no config")
+    r = run(win, "--dry-run", "/gen/dol")
+    check(r.returncode != 0, "windows build accepts one generated directory")
+
+if (ROOT / "tools/linux-release/build.sh").is_file():
+    text = (ROOT / "tools/linux-release/build.sh").read_text()
+    check("gGGSPA4_recomp.so" not in text, "linux release still copies only the PAL module")
 
 for f in failures:
     print("FAIL", f)

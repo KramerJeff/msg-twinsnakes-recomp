@@ -12,8 +12,12 @@ headless. Stages run in the order given; the default is generate module.
              discs/<GAMEID>/disc1 and disc2, and check the hashes in
              config/<GAMEID>.toml
   generate   recompile main.dol and the engine REL (DolRecomp, LLVM)
-  module     link the game module
-  boot       run it headless for SECS seconds (default 60)
+  module     link the game module (Linux .so)
+  boot       run it headless for SECS seconds (default 60; Linux)
+
+module and boot are Linux-only. For Windows, generate with
+DOLRECOMP_LLVM_TARGET=x86_64-w64-windows-gnu and a separate MGS_OUT, then
+link the DLL with tools/windows-release/build.sh <dol-gen> <rel-gen> <GAMEID>.
 
 Environment: MGS_OUT (default build/<GAMEID>), MGS_EXTERN (default extern),
 JOBS (default nproc), DISC1, SECS, MGS_STEPS (boot's step ceiling, default
@@ -37,20 +41,10 @@ done
 [ -n "$game_id" ] || { usage >&2; exit 2; }
 [ ${#stages[@]} -gt 0 ] || stages=(generate module)
 
+. "$root/tools/region-config.sh"
 toml="$root/config/$game_id.toml"
-[ -f "$toml" ] || { echo "no region config: config/$game_id.toml" >&2; exit 1; }
-
-toml_value() {
-  awk -v sec="[executables.$1]" -v key="$2" '
-    { sub(/\r$/, "") }
-    $0 == sec { on = 1; next }
-    /^\[/ { on = 0 }
-    on && $1 == key { gsub(/"/, "", $3); print $3; exit }
-  ' "$toml"
-}
-
-rel_path="$(toml_value rel path)"
-[ -n "$rel_path" ] || { echo "config/$game_id.toml names no [executables.rel] path" >&2; exit 1; }
+toml_value() { region_toml_value "$toml" "executables.$1" "$2"; }
+rel_path="$(region_rel_path "$root" "$game_id")" || exit 1
 rel_bss="$(awk '/^#define MGS_OVERLAY_BSS_ADDR/ { sub(/\r$/, ""); sub(/u$/, "", $3); print $3 }' "$root/host/module.h")"
 rel_base=0x7F008000
 
@@ -145,6 +139,9 @@ stage_generate() {
 }
 
 stage_module() {
+  case "${DOLRECOMP_LLVM_TARGET:-}" in
+    *windows*) echo "module links a Linux .so; for a Windows DLL use tools/windows-release/build.sh" >&2; exit 2 ;;
+  esac
   need "$gxruntime" "run tools/setup-linux.sh"
   need "$out/rel-llvm/generated/generated.h" "run the generate stage"
   run_log "$out/module-configure.log" cmake -S "$root/game/module" -B "$out/module" -G Ninja \

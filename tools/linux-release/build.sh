@@ -48,12 +48,15 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$ROOT:$ROOT" -w "$ROOT" \
   cp -L /opt/sdl3/lib/libSDL3.so.0 "$P/lib/"
   if [ -n "$MODULE_DIR" ]; then
     M="$B-module"
-    grep -E "^(DOL_GENERATED|REL_GENERATED|DOL_FILE|REL_FILE|GXRUNTIME_DIR|REL_BASE)" \
+    grep -E "^(DOL_GENERATED|REL_GENERATED|DOL_FILE|REL_FILE|GXRUNTIME_DIR|REL_BASE|GAME_ID)" \
         "$MODULE_DIR/CMakeCache.txt" | sed "s/:[A-Z]*=/=/; s/^/-D/" > "$B.module.args"
+    # The region is the one the module build was configured for (GAME_ID,
+    # GGSPA4 when the cache predates it).
+    G=$(sed -n "s/^-DGAME_ID=//p" "$B.module.args"); G=${G:-GGSPA4}
     cmake -S game/module -B "$M" -G Ninja -DCMAKE_BUILD_TYPE=Release $(cat "$B.module.args") > "$M.configure.log"
     cmake --build "$M"
     mkdir -p "$P/module"
-    cp "$M/gGGSPA4_recomp.so" "$P/module/"
+    cp "$M/g${G}_recomp.so" "$P/module/"
   fi
 '
 cat > "$OUT/twin-snakes/README.txt" <<'README'

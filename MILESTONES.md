@@ -221,8 +221,15 @@ run it.
 - [ ] **Game module built and booted from the US discs** — partly (F393,
       F394, F396): built (`-DGAME_ID=GGSEA4`), runs 90 s headless behind
       `MGS_ALLOW_UNFINISHED_REGION=1` with 0 fallbacks, and 60 s on a
-      second PC; engine `.bss` at 0x8054A180, as PAL. Not yet: seen in a
-      window, audio running.
+      second PC; engine `.bss` at 0x8054A180, as PAL. Audio runs (F398):
+      the AX mixer produces non-silent output on US; the earlier "audio
+      stopped" line was the register model, which reads the same on PAL.
+      Not yet: seen in a window, audio heard by Jeff.
+- [ ] **US Windows build** — partly (F397): the Windows-target code is
+      generated (2,291 + 21,576 COFF chunks, 0 errors) and the release
+      scripts take a game ID. Not yet: the DLL linked, anything run on
+      Windows. Blocked on Docker Desktop's WSL integration and disk space
+      on this PC.
 
 ## Why this order
 
