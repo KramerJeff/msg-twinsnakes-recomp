@@ -180,8 +180,9 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
 1. ~~Write `config/symbols/GGSEA4/main.dol.symbols.txt` from the alignment,
    and commit `config/GGSEA4.toml` with it.~~ Done (F389): 1,031 functions,
    and 15 engine functions.
-2. Align the data sections too, and check the 23 low-memory addresses.
-   Still open: the 210 data symbols and 22 of the 23 addresses (F401).
+2. ~~Align the data sections too, and check the 23 low-memory addresses.~~
+   Done (F404): 207 of the 210 data symbols placed, and the low-memory
+   addresses are SDK-fixed in both regions.
 3. ~~Name the engine's functions in `mgso.rel` by content (diagnostic strings,
    call graph), not by size.~~ Done for 39 of 44 (F401); five are not
    proven and stay out.
@@ -211,8 +212,12 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
 10. ~~OSLink is never observed since F384 (F398), so the traces gated on it
     never start.~~ Done (F403): the link is read from the linked module,
     the `[link]` check prints again and the engine traces start.
-    Still open from this round: `HEAP_COUNT` is 8 where the US engine has
-    6 heaps (F399); F399's fix is unverified on PAL.
+    `HEAP_COUNT` stays 8 though the US engine has 6 heaps (F404).
+    Still open from this round: F399's fix is unverified on PAL; five
+    engine functions (F401) and three data symbols (F404) are not placed.
+11. What is left for US is Jeff's: listen to the mixer output, see the
+    build in a window (needs the Windows build, F397), then set
+    `ready = 1` in `host/region.c` and merge `us-module-build`.
 
 A new machine is set up with `tools/setup-linux.sh`, and a region is built
 and booted with `tools/region-build.sh` (F395). Both were run end to end on
