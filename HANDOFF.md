@@ -196,33 +196,41 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
    then stops on a PAL address F392 missed (F393).~~ Done (F394): every
    address F393 listed is per region, and the US build runs 90 s headless
    with 0 fallbacks. The engine's `.bss` is at 0x8054A180 in both regions.
-8. Next: look at the US build in a real window (Jeff), ~~find why audio does
+8. Next: ~~look at the US build in a real window (Jeff), find why audio does
    not start~~, and find the engine addresses in the US `mgso.rel` by content.
-   Audio does start (F398): the mixer runs and its output is not silent;
-   Jeff still has to listen to it. The window needs the Windows build:
+   Audio does start (F398): the mixer runs and its output is not silent.
+   ~~Jeff still has to listen to it. The window needs the Windows build:
    the US Windows-target code is generated and the release scripts take a
    game ID, but the DLL is not linked yet, because Docker Desktop on this
    PC needs its WSL integration switched on and its disk image moved off
-   the full C: drive (F397). Jeff chose to skip the Windows build for now.
+   the full C: drive (F397).~~ Done (F405): the DLL was linked with MinGW
+   installed in WSL itself, no Docker, and Jeff saw the US build in a
+   window on Windows and heard it. `tools/windows-release/build.sh` has
+   not built it (Docker, F397).
    The engine addresses are done (F399, F400): no PAL engine address is
    left in code the US build runs.
 9. The US game runs at 60 Hz, not 50 (F402): headless it measures about
-   46 fps against a 60 fps target. US stays `ready = 0` in `host/region.c`
-   until Jeff has seen it in a window and heard it.
+   46 fps against a 60 fps target. US is still `ready = 0` in
+   `host/region.c`; Jeff has now seen and heard it (F405), so setting it
+   is his decision.
 10. ~~OSLink is never observed since F384 (F398), so the traces gated on it
     never start.~~ Done (F403): the link is read from the linked module,
     the `[link]` check prints again and the engine traces start.
     `HEAP_COUNT` stays 8 though the US engine has 6 heaps (F404).
     Still open from this round: F399's fix is unverified on PAL; five
     engine functions (F401) and three data symbols (F404) are not placed.
-11. What is left for US is Jeff's: listen to the mixer output, see the
-    build in a window (needs the Windows build, F397), then set
-    `ready = 1` in `host/region.c` and merge `us-module-build`.
+11. ~~What is left for US is Jeff's: listen to the mixer output, see the
+    build in a window (needs the Windows build, F397).~~ Done on Windows
+    (F405). The Windows build Jeff saw was made before F399-F404; rebuild
+    it from the current tree (F405's steps) before judging those changes
+    in a window. Then: set `ready = 1` in `host/region.c` and merge
+    `us-module-build`.
 
 A new machine is set up with `tools/setup-linux.sh`, and a region is built
 and booted with `tools/region-build.sh` (F395). Both were run end to end on
 a second PC, a fresh WSL2 on Windows 10: US boots 60 s headless with 0
-fallbacks (F396). That PC has no WSLg, so it cannot show a window yet.
+fallbacks (F396). That PC has no WSLg; a native Windows build plays there
+in a window with sound (F405).
 
 The 2026-09-25 open problems below still stand, and need a working US build
 before this fork can test them.
@@ -298,7 +306,8 @@ work (F395); this is the order to run them in, and what they need.
 - Playing in a window has not been tried on this fork. WSL2 on Windows 11
   shows Linux windows and plays sound through WSLg; the host is started
   without `--headless`. Windows 10 has no WSLg, so on Windows 10 there is
-  no window and no sound from WSL (F396).
+  no window and no sound from WSL (F396). Build for Windows instead: F405
+  lists the steps that worked without Docker.
 - Until `us-module-build` is merged into `main`, add
   `-b us-module-build` to the clone in step 1 (F396).
 - If `progress.py --check` fails with `build/phase0/main.symbols.txt` not
@@ -16789,8 +16798,9 @@ Whether PAL's native build sees OSLink is not known here.
   `main.c`), the `MGS_TRACE_HUFT`/`MGS_TRACE_LOOP` hooks, and F392's 19.
   The engine changed between regions (F388), so each needs finding by
   content.
-- Audio: 2 mails to the DSP, AI stopped, 3 samples in 90 s. Not compared
-  with a PAL run; unexplained.
+- ~~Audio: 2 mails to the DSP, AI stopped, 3 samples in 90 s. Not compared
+  with a PAL run; unexplained.~~ That line is the register model and reads
+  the same on PAL (F398); on Windows with a device Jeff hears it (F405).
 - US stays marked not ready.
 
 ### F395 — one script sets a machine up, one builds and boots a region
@@ -16970,6 +16980,7 @@ run: the same would happen on PAL today. Making it observable again means
 adding OSLink to the guarded entries and a re-`generate`. The watch feeds
 the `[link]` line and the engine heap dumps, which is one reason those
 dumps print nonsense on US (the other is the PAL heap-table address).
+
 
 ### F399 — The host read the engine's globals from where `.bss` was before F355
 
@@ -17218,3 +17229,55 @@ only heaps 2 and 4) and `HEAP_COUNT 8` has no stated source.
 `host/heaps.c` is left at 8: slots 6 and 7 read zero on US and are
 skipped, and lowering it could hide heaps on PAL, which cannot be checked
 here.
+
+### F405 — the US build runs on real Windows, with picture and sound
+
+(Written as F399 in a second session working at the same time as
+F399-F404, and renumbered when the two were joined. The build described
+here was made from the tree as of F398, before the engine-address,
+60 Hz-report and link-check changes of F399-F403.)
+
+**Believed** (F397, F398). The US Windows DLL could not be linked on this
+PC: Docker Desktop's WSL integration is off, its disk image fills C:, and
+`sudo` needs a password, so MinGW could not go into WSL instead. US audio
+runs (F398) but nobody had heard it. F385's Windows build had only run
+under Wine, and only for PAL.
+
+**Built, by hand, without Docker** (so not through
+`tools/windows-release/build.sh`), from the Windows-target generate F397
+measures (`build/GGSEA4-win`, COFF):
+
+- Toolchain: Jeff typed the `sudo` password, and
+  `gcc-/g++-mingw-w64-x86-64-posix` and `binutils-mingw-w64-x86-64` were
+  installed from Ubuntu 24.04 in WSL itself. SDL3's official
+  `SDL3-devel-3.4.14-mingw.tar.gz` (the THIRD_PARTY.md pin) unpacked in
+  `~/sdl3-mingw`.
+- Host: `cmake -S . -B build/windows/host` with
+  `tools/windows-release/mingw64.cmake`, `SDL3_DIR` at the unpacked
+  release and `MGS_PREBUILT_SHADERS=build/runtime/shaders` (where a Linux
+  build puts them; `build.sh` checks `build/runtime/runtime/shaders`).
+  `twin-snakes.exe`, PE32+, 7,664,966 bytes.
+- Module: `game/module` with the same toolchain, `-DGAME_ID=GGSEA4`, the
+  US `main.dol` and `mgso.rel`, `-DREL_BASE=0x7F008000`.
+  `gGGSEA4_recomp.dll`, PE32+, 272,881,368 bytes, imports KERNEL32 and
+  msvcrt only, exports exactly the 8 names in `module.exports`.
+- Folder: `build/windows-GGSEA4/twin-snakes/` on the Windows side (exe,
+  `SDL3.dll`, `module/`), the extracted discs copied to `discs/GGSEA4/`
+  (2.6 GB of C:). Started by a `play-us.bat` with
+  `MGS_ALLOW_UNFINISHED_REGION=1` and `--play --module --disc1 --disc2`.
+  The exe is called by its full path: in this shell `cmd` did not find it
+  by bare name in the current folder.
+
+**Measured.** Windows 10 Pro 19045, RTX 2070 SUPER. `renderer: SDL3 GPU
+(vulkan)`, the module loads (13,419 code ranges, patch table installed),
+and the priorities Linux refuses (`setpriority`) are granted: mixer
+time-critical, guest and render high. The log has F398's `[ai] the game
+started the audio interface at 32 kHz (AICR=0x00000021)` and loads
+`bank001.spd`. Still running past frame 6,480. Jeff: the picture "looks
+right", and "Sound plays".
+
+**Result.** The US build plays in a window with sound on native Windows,
+and F398's audio is heard, not only counted. The F397 blockers hold for
+`build.sh` (Docker) but not for building: MinGW in WSL is enough. Not
+measured: frame rate, presentation cadence, how far the game gets, a save.
+Not done: a Docker-free route in `build.sh`, or a script for these steps.

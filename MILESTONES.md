@@ -223,21 +223,23 @@ run it.
       and `tools/region-build.sh`, checked by the `setup_scripts` test. Run
       end to end on a fresh WSL2 machine (F396); `boot` now raises the
       headless step ceiling so its time limit ends the run.
-- [ ] **Game module built and booted from the US discs** — partly (F393,
-      F394, F396): built (`-DGAME_ID=GGSEA4`), runs 90 s headless behind
-      `MGS_ALLOW_UNFINISHED_REGION=1` with 0 fallbacks, and 60 s on a
+- [x] **Game module built and booted from the US discs** (F393, F394,
+      F396, F398, F405): built (`-DGAME_ID=GGSEA4`), runs 90 s headless
+      behind `MGS_ALLOW_UNFINISHED_REGION=1` with 0 fallbacks, and 60 s on a
       second PC; engine `.bss` at 0x8054A180, as PAL. Audio runs (F398):
       the AX mixer produces non-silent output on US; the earlier "audio
       stopped" line was the register model, which reads the same on PAL.
       The host checks the link again on every run (F403): `.bss` is where
       the engine was generated to expect it. The US game runs at 60 Hz,
       about 45 fps headless (F402).
-      Not yet: seen in a window, audio heard by Jeff.
-- [ ] **US Windows build** — partly (F397): the Windows-target code is
-      generated (2,291 + 21,576 COFF chunks, 0 errors) and the release
-      scripts take a game ID. Not yet: the DLL linked, anything run on
-      Windows. Blocked on Docker Desktop's WSL integration and disk space
-      on this PC.
+      Seen in a window and heard by Jeff, on native Windows (F405). Not
+      tried: a Linux window.
+- [ ] **US Windows build** — partly (F397, F405): the Windows-target code
+      is generated (2,291 + 21,576 COFF chunks, 0 errors) and the release
+      scripts take a game ID. The DLL is linked and runs on Windows, built
+      by hand with MinGW in WSL (F405). Not yet: built by
+      `tools/windows-release/build.sh`, which needs Docker (blocked on
+      Docker Desktop's WSL integration and disk space on this PC).
 
 ## Why this order
 
@@ -1696,9 +1698,9 @@ Cost here depends entirely on the phase-0 answer about custom microcode.
       Steam Deck as a first-class target. **Linux release build done**
       (F382): Steam Runtime sniper, glibc 2.29 at most, SDL3 bundled; runs
       from its own folder. **Windows build cross-compiled** (F385): MinGW
-      in a container, the module as a DLL; runs under Wine, real Windows
-      being tested. Still to come: one command for all targets, and the
-      packaged forms.
+      in a container, the module as a DLL; runs under Wine. **Runs on real
+      Windows** (F405): the US build, by hand, picture and sound confirmed.
+      Still to come: one command for all targets, and the packaged forms.
 
 ---
 
