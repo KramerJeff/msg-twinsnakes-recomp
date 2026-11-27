@@ -17140,3 +17140,76 @@ callback should be deleted is open. If OSLink is ever seen directly again
 
 **Not run on PAL.** The path is region-independent, and the module
 address is the `--rel-base` both regions are generated with.
+
+### F404 — The US main.dol map gains PAL's data symbols, placed by the code that uses them
+
+**Believed** (F389). The 210 data symbols and labels could not be
+transferred, because size alignment says nothing about 4-byte objects.
+
+**Measured.** There is no PAL main.dol here, so a PAL reference cannot be
+followed to the US instruction directly. `tools/transfer-symbols.py --data`
+uses two rules instead:
+
+- **By name (201 placed).** dtk (`dol config` + `dol split`), run on the US
+  main.dol, names a data symbol from the relocations of the function its
+  signature matched. A PAL entry whose name came from dtk's signatures is
+  placed when dtk gives exactly that name on US in the same section with
+  the same size. Two names occur twice as file-local statics
+  (`ResetFunctionInfo`, `BootInfo`, 4 entries); those are paired in address
+  order and must have moved by the same amount as their nearest uniquely
+  named neighbour.
+- **By bracket (6 placed).** The 9 PAL names from our own analysis are
+  placed only when the name-placed symbols just before and after moved by
+  the same amount, an object starts at the moved address, and US code
+  references it. The six are `__CARDBlock` 0x8020AD00, `__CARDDiskNone`
+  0x8020AF20, `__CARDPermMask` 0x8027DF02, `__AXUserFrameCallback`
+  0x8027E340, `__AXPB` 0x801F7D00 and `__AXNumVoices` 0x8027E390; each is
+  referenced by the function its PAL note names.
+
+The shifts are piecewise: `.sdata`/`.sbss` +0x440 throughout; `.bss`
++0x240, +0x1F08, +0x1F00; `.data` +0x1E0, +0x2C8, +0x2C0;
+`.ctors`/`.dtors`/`.rodata` +0x1E0.
+
+**Cross-check against F394's hand-measured values.** `__CARDBlock` and
+`__AXPB` come out of the tool at F394's addresses. Used as a probe on six
+more hand values that are not in the PAL map, the bracket rule reproduces
+four (`__AXCallbackAuxA`, `__AXCallbackAuxB`, `__AXClMode`,
+`__DSP_curr_task`) and refuses two (`__AXCompressorTable`,
+`engine_frame_ring`), whose neighbours moved by different amounts. Two of
+the probe neighbours were themselves bracket-placed.
+
+**Result.** 207 of 210 placed: 124 data symbols and 83 zero-size labels.
+Not placed: `CPUFifo`, `GPFifo` (PAL lists them in `.sdata2` at addresses
+among `.sbss` symbols; the label may be wrong) and `gGameLanguage`, each
+with a name-placed neighbour on one side only. The 1,031 function lines
+are byte-identical; `guest_addrs.{c,h}` and `patch_table.{c,h}`
+regenerated from the new map are identical, PAL half included. The host
+now loads 1,238 main.dol symbols on US. `test_transfer_symbols.py` has 12
+new checks, one per rule and refusal reason.
+
+**The map now depends on a dtk run that is not committed** (rule 8). The
+recipe is in the map's header.
+
+**Inferred, not checked:** that dtk's signature naming is as good as the
+same-instruction PAL-to-US comparison, which needs a PAL binary.
+
+**The low-memory addresses** (US checklist item 2). F388's 23 literals
+include three that are not globals (0x80000000 and 0x80003000 are range
+bounds, 0x80000001 is a CPUID leaf). The other 20 are fixed OS globals of
+the SDK, which is build 0x2301 in both regions. Each was checked against
+the US code that touches it (boot info at 0x20-0x3C, TV mode 0xCC, context
+and thread words 0xD4-0xE4, 0xF0-0xFC, the EXI words at 0x30C0/0x30C4 and
+the flags byte at 0x30E3): the users are the SDK functions expected
+(OSInit, `__fstLoad`, VIInit, OSGetCurrentContext, SelectThread, EXIInit,
+CARDMountAsync and so on). Only the *value* of the TV-mode word differs by
+region, and `runtime/os/boot_info.c` already takes it from the disc. No
+direct US user was found for 0x80000020 or 0x800000FC; those two are taken
+as fixed from the SDK layout. Nothing needed changing.
+
+**The heap count** (F399). The US engine's heap-init loop (`.text`
+0x3C0BC8) and a second loop over the same table (0x3C1110) both stop at 6
+(`cmpwi r29,6`, `cmpwi r28,6`). PAL's count is recorded nowhere (F78 names
+only heaps 2 and 4) and `HEAP_COUNT 8` has no stated source.
+`host/heaps.c` is left at 8: slots 6 and 7 read zero on US and are
+skipped, and lowering it could hide heaps on PAL, which cannot be checked
+here.

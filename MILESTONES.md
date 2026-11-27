@@ -204,9 +204,10 @@ run it.
 - [ ] **US symbol maps in `config/symbols/GGSEA4/`** — partly (F389):
       1,031 main.dol functions and 15 engine functions transferred,
       `config/GGSEA4.toml` committed. 24 more engine functions placed by
-      content (F401), 39 of 44. Not yet: data symbols (210), five engine
-      functions that could not be proved. The US main.dol has no `printf`
-      (F401).
+      content (F401), 39 of 44. 207 of the 210 data symbols and labels
+      placed (F404). Not yet: three data symbols (`CPUFifo`, `GPFifo`,
+      `gGameLanguage`) and five engine functions that could not be proved.
+      The US main.dol has no `printf` (F401).
 - [x] **The host picks its region from disc 1's ID** (F390): region table
       checked against each config by `region` test; US recognised and refused
       as not ready.

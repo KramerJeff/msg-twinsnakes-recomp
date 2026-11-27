@@ -62,6 +62,59 @@ r = transfer(MISS, MISS_OURS, [".text"])
 check("a function not found is reported", [m[0] for m in r["missed"]] == ["gone", "delta"])
 check("a function not found is not written", not any("gone" in l for l in r["lines"]))
 
+# ---- data symbols and labels (--data) ---------------------------------------
+transfer_data = transfer_symbols.transfer_data
+DREF = """.text 0x80005000 0x40 alpha dtk-sig
+.text 0x80005010 ? a_label dtk-sig
+.sbss 0x80300000 0x4 first dtk-sig
+.sbss 0x80300010 0x4 mine own
+.sbss 0x80300020 0x4 last dtk-sig
+.sbss 0x80300030 0x4 lonely own
+.data 0x80200000 0x10 Info dtk-sig
+.data 0x80200100 0x10 Info dtk-sig
+.data 0x80200200 0x8 anchor dtk-sig
+.data 0x80200300 0x8 wrongsize dtk-sig
+.bss 0x80400000 0x4 lo dtk-sig
+.bss 0x80400100 0x20 split own
+.bss 0x80400200 0x4 hi dtk-sig
+.bss 0x80400300 0x4 gone dtk-sig
+"""
+DOURS = [
+    {"name": "a_label", "section": ".text", "addr": 0x80005A9C, "size": None},
+    {"name": "first", "section": ".sbss", "addr": 0x80300440, "size": 4},
+    {"name": "lbl_80300450", "section": ".sbss", "addr": 0x80300450, "size": 8},
+    {"name": "last", "section": ".sbss", "addr": 0x80300460, "size": 4},
+    {"name": "lbl_80300470", "section": ".sbss", "addr": 0x80300470, "size": 4},
+    {"name": "Info", "section": ".data", "addr": 0x802002C8, "size": 0x10},
+    {"name": "Info", "section": ".data", "addr": 0x802003C8, "size": 0x10},
+    {"name": "anchor", "section": ".data", "addr": 0x802002C8 + 0x100 + 0x100, "size": 8},
+    {"name": "wrongsize", "section": ".data", "addr": 0x802005C8, "size": 0xC},
+    {"name": "lo", "section": ".bss", "addr": 0x80401F00, "size": 4},
+    {"name": "lbl_80402000", "section": ".bss", "addr": 0x80402000, "size": 0x20},
+    {"name": "hi", "section": ".bss", "addr": 0x80400640, "size": 4},
+]
+d = transfer_data(DREF, DOURS, refs={0x80300450: {0x80006000}, 0x80402000: {0x80006000}},
+                  fn_names={0x80006000: "user"})
+dl = d["lines"]
+reasons = {e["name"]: why for e, why in d["missed"]}
+check("sized functions are left to the function transfer", not any(" alpha " in l for l in dl))
+check("a label moves by its dtk name", ".text 0x80005A9C ? a_label dtk-sig" in dl)
+check("data moves by its dtk name", ".sbss 0x80300440 0x4 first dtk-sig" in dl)
+check("a name-placed symbol keeps size and origin", ".sbss 0x80300460 0x4 last dtk-sig" in dl)
+check("bracketed own symbol with a reference is placed", ".sbss 0x80300450 0x4 mine own" in dl)
+check("its referencing function is reported", any("mine" in l and "user" in l for l in d["report"]))
+check("an own symbol with nothing name-placed after it stays out",
+      reasons.get("lonely", "").startswith("bracket"))
+check("a repeated local name is paired in order",
+      ".data 0x802002C8 0x10 Info dtk-sig" in dl and ".data 0x802003C8 0x10 Info dtk-sig" in dl)
+check("a size that disagrees stays out", "size" in reasons.get("wrongsize", ""))
+check("a name dtk does not give stays out", "not named" in reasons.get("gone", ""))
+check("a bracket whose two sides moved differently stays out",
+      "moved differently" in reasons.get("split", ""))
+d2 = transfer_data(DREF, DOURS, refs={}, fn_names={})
+check("a bracketed symbol nothing references stays out",
+      "nothing references" in {e["name"]: w for e, w in d2["missed"]}.get("mine", ""))
+
 if failures:
     print(f"{failures} failure(s)")
     sys.exit(1)
