@@ -35,7 +35,8 @@ typedef enum {
     MGS_DISC_UNREADABLE,      /* not a GameCube image or folder */
     MGS_DISC_WRONG_GAME,      /* another game, or another region */
     MGS_DISC_WRONG_NUMBER,    /* disc 2 given as disc 1, or the reverse */
-    MGS_DISC_WRONG_BUILD      /* the right game, a different revision */
+    MGS_DISC_WRONG_BUILD,     /* the right game, a different revision */
+    MGS_DISC_NOT_READY
 } MgsDiscStatus;
 
 /* Check `path` is disc `number` (1 or 2) of the PAL release with the

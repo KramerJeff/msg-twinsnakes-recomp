@@ -1,5 +1,5 @@
 add_executable(twin-snakes main.c module.c spr.c interrupt.c dvd_pump.c threads.c display.c heaps.c symbols.c ax_dsp.c
-               sha1.c launcher_core.c)
+               sha1.c launcher_core.c region.c)
 
 # THE LAUNCHER'S SCREEN, when Dear ImGui has been fetched (tools/bootstrap.sh;
 # pinned in deps.lock). Without it the game still builds and starts straight

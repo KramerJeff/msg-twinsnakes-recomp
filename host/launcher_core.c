@@ -1,5 +1,6 @@
 #include "launcher_core.h"
 
+#include "region.h"
 #include "sha1.h"
 #include "dvd/disc.h"
 #include "dvd/disc_locate.h"
@@ -11,15 +12,6 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
-
-/* THE EXECUTABLES THIS PORT WAS BUILT FROM, as config/GGSPA4.toml records
- * them - repeated here because the launcher ships to players, who have no
- * source tree to read the config from. tests/test_launcher.c checks the two
- * agree, so they cannot drift apart. */
-#define MGS_GAME_ID        "GGSPA4"
-#define MGS_MAIN_DOL_SHA1  "124bca49886033df5053d3be1f8748a218ddf60f"
-#define MGS_REL_SHA1       "99910b99144cf1c1cf7f8a2183b6ca5e595f65d4"
-#define MGS_REL_PATH       "shared/mgso_pal.rel"
 
 /* ---- settings --------------------------------------------------------- */
 
@@ -100,6 +92,7 @@ MgsDiscStatus mgs_launcher_check_disc(const char* path, unsigned number,
 {
     MgsDisc d;
     struct stat st;
+    const MgsRegion* region;
     uint8_t* buf;
     size_t len = 0;
     long rel;
@@ -115,9 +108,10 @@ MgsDiscStatus mgs_launcher_check_disc(const char* path, unsigned number,
                                 "(.iso, .gcm, NKit, or an extracted folder).");
         return MGS_DISC_UNREADABLE;
     }
-    if (strcmp(d.game_id, MGS_GAME_ID) != 0) {
-        snprintf(msg, msg_size, "This is %s. The port needs %s: The Twin Snakes, "
-                                "European release.", d.game_id, MGS_GAME_ID);
+    region = mgs_region_find(d.game_id);
+    if (!region) {
+        snprintf(msg, msg_size, "This is %s. The port needs The Twin Snakes, "
+                                "GGSPA4 or GGSEA4.", d.game_id);
         mgs_disc_unmount(&d);
         return MGS_DISC_WRONG_GAME;
     }
@@ -135,27 +129,32 @@ MgsDiscStatus mgs_launcher_check_disc(const char* path, unsigned number,
     }
     mgs_sha1_hex(buf, len, hex);
     free(buf);
-    if (strcmp(hex, MGS_MAIN_DOL_SHA1) != 0) {
+    if (strcmp(hex, region->main_dol_sha1) != 0) {
         snprintf(msg, msg_size, "A different revision of the game (main.dol %.12s...).", hex);
         mgs_disc_unmount(&d);
         return MGS_DISC_WRONG_BUILD;
     }
-    rel = mgs_disc_file_size(&d, MGS_REL_PATH);
+    rel = mgs_disc_file_size(&d, region->rel_path);
     if (rel <= 0 || !(buf = (uint8_t*)malloc((size_t)rel)) ||
-        mgs_disc_read(&d, MGS_REL_PATH, buf, 0u, (uint32_t)rel) != rel) {
+        mgs_disc_read(&d, region->rel_path, buf, 0u, (uint32_t)rel) != rel) {
         if (rel > 0) free(buf);
-        snprintf(msg, msg_size, "The game's engine (%s) could not be read.", MGS_REL_PATH);
+        snprintf(msg, msg_size, "The game's engine (%s) could not be read.", region->rel_path);
         mgs_disc_unmount(&d);
         return MGS_DISC_UNREADABLE;
     }
     mgs_sha1_hex(buf, (size_t)rel, hex);
     free(buf);
     mgs_disc_unmount(&d);
-    if (strcmp(hex, MGS_REL_SHA1) != 0) {
+    if (strcmp(hex, region->rel_sha1) != 0) {
         snprintf(msg, msg_size, "A different revision of the game's engine (%.12s...).", hex);
         return MGS_DISC_WRONG_BUILD;
     }
-    snprintf(msg, msg_size, "Disc %u of the European release; executables verified.", number);
+    if (!region->ready) {
+        snprintf(msg, msg_size, "Disc %u of the %s; executables verified. This release "
+                                "is not playable yet.", number, region->release);
+        return MGS_DISC_NOT_READY;
+    }
+    snprintf(msg, msg_size, "Disc %u of the %s; executables verified.", number, region->release);
     return MGS_DISC_OK;
 }
 

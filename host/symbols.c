@@ -74,16 +74,16 @@ static size_t load(const char* path, sym_t** out, const char* section)
     return n;
 }
 
-void mgs_symbols_load(const char* dir);
-void mgs_symbols_load(const char* dir)
+void mgs_symbols_load(const char* dir, const char* rel_symbols);
+void mgs_symbols_load(const char* dir, const char* rel_symbols)
 {
     char path[512];
     snprintf(path, sizeof path, "%s/main.dol.symbols.txt", dir);
     s_dol_n = load(path, &s_dol, NULL);
-    snprintf(path, sizeof path, "%s/mgso_pal.rel.symbols.txt", dir);
+    snprintf(path, sizeof path, "%s/%s", dir, rel_symbols);
     s_rel_n = load(path, &s_rel, ".text");
-    printf("symbols: %zu from main.dol, %zu from mgso_pal.rel .text\n",
-           s_dol_n, s_rel_n);
+    printf("symbols: %zu from main.dol, %zu from %s .text\n",
+           s_dol_n, s_rel_n, rel_symbols);
 }
 
 /* The overlay's .text base, read from the module header in guest memory.

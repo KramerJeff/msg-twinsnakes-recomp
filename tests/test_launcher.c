@@ -72,6 +72,20 @@ int main(void)
     check_disc(d1, 1u);
     check_disc(d2, 2u);
 
+    {
+        unsigned n;
+        for (n = 1u; n <= 2u; ++n) {
+            char path[64];
+            MgsDiscStatus st;
+            snprintf(path, sizeof path, "discs/GGSEA4/disc%u", n);
+            st = mgs_launcher_check_disc(path, n, msg, sizeof msg);
+            if (st == MGS_DISC_MISSING) continue;
+            printf("disc %u: %s -> %s\n", n, path, msg);
+            CHECK(st == MGS_DISC_NOT_READY);
+            CHECK(strstr(msg, "North American") != NULL);
+        }
+    }
+
     {   /* The card summary: a card the game formats is clean and empty;
          * MGS_TEST_CARD names another to describe (a damaged one, say). */
         MgsCardSummary cs;

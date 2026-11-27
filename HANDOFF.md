@@ -183,7 +183,11 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
 2. Align the data sections too, and check the 23 low-memory addresses.
 3. Name the engine's functions in `mgso.rel` by content (diagnostic strings,
    call graph), not by size.
-4. Move the 132 hard-coded PAL addresses into a per-region table.
+4. ~~Pick the region from the disc.~~ Done (F390); US is refused as not
+   ready until 5 and 6 are done.
+5. Generate the patch table per region from `config/symbols/<GAMEID>/`.
+6. Look up the 68 named function addresses in the host by name from the
+   region's map, and work out the rest of the 132 one at a time.
 
 The 2026-09-25 open problems below still stand, and need a working US build
 before this fork can test them.
@@ -16457,3 +16461,33 @@ rather than editing them. `config/GGSEA4.toml` is now committed, and
 Not yet region-aware: `host/symbols.c` still loads `mgso_pal.rel.symbols.txt`,
 the host's default symbol folder and every tool default still name GGSPA4,
 and the progress figures (rule 14) count PAL only.
+
+### F390 — the host picks its region from the disc, and refuses US until it is ready
+
+Believed: the launcher and the host only knew PAL (`GGSPA4` hard-coded in
+`host/launcher_core.c` and four disc searches in `host/main.c`, the engine
+read as `shared/mgso_pal.rel`, symbols from `config/symbols/GGSPA4`).
+
+Changed: `host/region.c` holds one entry per release: disc ID, release name,
+the two executable hashes, the engine's path on disc, its symbol map's file
+name, and whether the release is ready to run. `tests/test_region.c` checks
+every entry against its `config/<GAMEID>.toml` and symbol folder, so the
+table cannot drift from the config. The launcher's disc check identifies
+the release by its ID and verifies that release's hashes. A verified release
+that is not ready returns the new `MGS_DISC_NOT_READY`. The host searches
+for discs under every release's folder, takes the region from disc 1's ID,
+loads that region's symbols (`MGS_SYMBOLS` still overrides the folder) and
+reads that region's engine file.
+
+**US is marked not ready on purpose.** The patch table
+(`runtime/os/patch_table.c`) and 68 function addresses in the host are still
+PAL's, so a US run would call the wrong code at those addresses and fail in
+ways that look like our own bugs, which the design document warns against.
+Measured on both US discs: the launcher reports "Disc N of the North American
+release; executables verified. This release is not playable yet." and
+`twin-snakes --disc1 discs/GGSEA4/disc1` stops with "this release is not
+playable yet" before loading anything.
+
+`tools/check-region-layout.py` was also narrowed: a `%s` or `{...}` region
+placeholder directly after `config/symbols/` is allowed. Checked with a
+probe file: the three flat forms are still caught.

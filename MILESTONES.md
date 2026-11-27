@@ -205,7 +205,11 @@ run it.
       1,031 main.dol functions and 15 engine functions transferred,
       `config/GGSEA4.toml` committed. Not yet: data symbols (210), the other
       29 named engine functions, `printf`.
-- [ ] Hard-coded PAL addresses moved into a per-region table.
+- [x] **The host picks its region from disc 1's ID** (F390): region table
+      checked against each config by `region` test; US recognised and refused
+      as not ready.
+- [ ] Patch table generated per region.
+- [ ] Hard-coded PAL addresses looked up per region.
 - [ ] Game module built and booted from the US discs.
 
 ## Why this order

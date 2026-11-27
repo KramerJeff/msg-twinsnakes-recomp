@@ -8,7 +8,7 @@ CONFIG = ROOT / "config"
 SYMBOLS = CONFIG / "symbols"
 GAME_ID = re.compile(r"^[A-Z0-9]{6}$")
 REL_PATH = re.compile(r'^\[executables\.rel\][^\[]*?^path\s*=\s*"([^"]+)"', re.M | re.S)
-FLAT = re.compile(r"config/symbols(?:/(?![A-Z0-9]{6}\b|<)[A-Za-z0-9_%{*]|['\"])")
+FLAT = re.compile(r"""config/symbols(?:/(?![A-Z0-9]{6}\b|<|%s[/"']|\{[^}]*\}[/"'])[A-Za-z0-9_%{*]|['"])""")
 SCANNED = ("host", "runtime", "game", "tools", "tests")
 SUFFIXES = {".c", ".h", ".py", ".sh", ".txt", ".cmake", ".toml"}
 

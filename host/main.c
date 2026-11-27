@@ -15,6 +15,7 @@
 #include "platform/profile.h"
 #include "launcher.h"
 #include "launcher_core.h"
+#include "region.h"
 #include "os/patch_table.h"
 #include "platform/jobs.h"
 #include "module.h"
@@ -1690,8 +1691,21 @@ static const char* find_module(const char* argv0, char* out, size_t out_size)
     return NULL;
 }
 
+static MgsDiscSource locate_disc(unsigned number, const char* explicit_path,
+                                 const char* exe_dir, char* out, size_t out_size)
+{
+    unsigned i;
+    for (i = 0u; i < mgs_region_count(); ++i) {
+        MgsDiscSource src = mgs_disc_locate(number, explicit_path, exe_dir,
+                                            mgs_region_at(i)->game_id, out, out_size);
+        if (src != MGS_DISC_SOURCE_NONE) return src;
+    }
+    return MGS_DISC_SOURCE_NONE;
+}
+
 int main(int argc, char** argv)
 {
+    const MgsRegion* region;
     const char* disc1_arg = NULL;
     const char* disc2_arg = NULL;
     const char* report_path = NULL;
@@ -1707,11 +1721,6 @@ int main(int argc, char** argv)
     MgsJobPool* jobs;
     FILE* report = stdout;
     int i;
-
-    /* Names for every address this host prints. MGS_SYMBOLS overrides the
-     * location for a run started from somewhere other than the tree root. */
-    mgs_symbols_load(getenv("MGS_SYMBOLS") ? getenv("MGS_SYMBOLS")
-                                           : "config/symbols/GGSPA4");
 
     for (i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--disc1") && i + 1 < argc)       disc1_arg = argv[++i];
@@ -1800,12 +1809,12 @@ int main(int argc, char** argv)
                 find_module(argv[0], found_module, sizeof found_module))
                 module_path = found_module;
             memset(&choice, 0, sizeof choice);
-            if (mgs_disc_locate(1u, disc1_arg, exe_dir_buf, "GGSPA4",
-                                choice.found_disc1, sizeof choice.found_disc1)
+            if (locate_disc(1u, disc1_arg, exe_dir_buf,
+                            choice.found_disc1, sizeof choice.found_disc1)
                 == MGS_DISC_SOURCE_NONE)
                 choice.found_disc1[0] = '\0';
-            if (mgs_disc_locate(2u, disc2_arg, exe_dir_buf, "GGSPA4",
-                                choice.found_disc2, sizeof choice.found_disc2)
+            if (locate_disc(2u, disc2_arg, exe_dir_buf,
+                            choice.found_disc2, sizeof choice.found_disc2)
                 == MGS_DISC_SOURCE_NONE)
                 choice.found_disc2[0] = '\0';
             if (!mgs_launcher_run(mgs_video_window(), mgs_video_renderer(),
@@ -1824,7 +1833,7 @@ int main(int argc, char** argv)
     }
 #endif
 
-    src1 = mgs_disc_locate(1u, disc1_arg, exe_dir_buf, "GGSPA4", path1, sizeof path1);
+    src1 = locate_disc(1u, disc1_arg, exe_dir_buf, path1, sizeof path1);
     if (src1 == MGS_DISC_SOURCE_NONE) {
         fprintf(stderr, "no disc 1 found. Pass --disc1 <path>.\n");
         guest_memory_free(&rt.mem);
@@ -1843,8 +1852,24 @@ int main(int argc, char** argv)
            mgs_disc_source_name(src1));
     overlay_line("DISC 1: %s  (%u FST ENTRIES)", disc1.game_id, disc1.fst.entry_count);
 
+    region = mgs_region_find(disc1.game_id);
+    if (!region || !region->ready) {
+        fprintf(stderr, "disc 1 is %s: %s\n", disc1.game_id,
+                region ? "this release is not playable yet"
+                       : "not The Twin Snakes (GGSPA4 or GGSEA4)");
+        mgs_disc_unmount(&disc1);
+        guest_memory_free(&rt.mem);
+        return 1;
+    }
+    {
+        char symbols_dir[256];
+        snprintf(symbols_dir, sizeof symbols_dir, "config/symbols/%s", region->game_id);
+        mgs_symbols_load(getenv("MGS_SYMBOLS") ? getenv("MGS_SYMBOLS") : symbols_dir,
+                         region->rel_symbols);
+    }
+
     memset(&disc2, 0, sizeof disc2);
-    src2 = mgs_disc_locate(2u, disc2_arg, exe_dir_buf, "GGSPA4", path2, sizeof path2);
+    src2 = locate_disc(2u, disc2_arg, exe_dir_buf, path2, sizeof path2);
     if (src2 != MGS_DISC_SOURCE_NONE && mgs_disc_mount(&disc2, path2))
         printf("disc 2: %s  [%s, disc %u]\n", path2, disc2.game_id,
                disc2.disc_number + 1u);
@@ -1975,7 +2000,7 @@ int main(int argc, char** argv)
      * landing in real guest memory.
      */
     {
-        long n = mgs_dvd_read_sync(&dvd, "shared/mgso_pal.rel", 0x80100000u, 0u, 32u);
+        long n = mgs_dvd_read_sync(&dvd, region->rel_path, 0x80100000u, 0u, 32u);
         printf("self-check: read %ld bytes of the overlay; first word 0x%08X "
                "(its module id)\n", n, guest_read32(&rt.mem, 0x80100000u));
         overlay_line("DVD SELF-CHECK: %ld BYTES OK", n);
