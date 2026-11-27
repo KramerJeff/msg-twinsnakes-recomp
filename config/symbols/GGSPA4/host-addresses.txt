@@ -15,3 +15,18 @@ tracked_alloc        0x8004E7BC  fn_8004E7BC, the game's tracking allocator
 tracked_free         0x8004E830  fn_8004E830, its free
 dol_text_end         0x80062050  main.dol header, end of the last text section
 rel_text_size        0x00456400  mgso_pal.rel section 1 size, dtk rel info
+# The engine's own globals, as OFFSETS into its .bss (which is at
+# MGS_OVERLAY_BSS_ADDR in both regions, F355/F394). PAL literals from
+# host/heaps.c and host/main.c.
+engine_bss_task_table 0x00023708  gcn_task_table_init / gcn_task_run_all, F94
+engine_bss_task_mask  0x00023A38  gcn_task_mask_set / _clear, F94
+engine_bss_heap_table 0x00024AD8  fn_1_F4988 (mulli 0x2c), host/heaps.c
+engine_bss_pool_array 0x00055BF4  the two record rings, host/heaps.c
+engine_bss_movie_ctx  0x00055EA4  mpeg_poll_stream_events, F257
+engine_bss_movie_node 0x00055EA8  mpeg_poll_stream_events, F257
+# Trace hooks in the engine, runtime addresses (.text at 0x7F0080EC).
+engine_main_loop      0x7F008174  REL .text 0x88, F94/F114
+engine_task_run_all   0x7F0FBA38  gcn_task_run_all, REL .text 0xF394C
+engine_event_post     0x7F0FD204  the generic event poster, F265
+engine_huft_result    0x7F0F95CC  inflate_trees_dynamic+0x70, cmpwi after its first huft_build
+engine_huft_loop      0x7F0F9400  huft_build+0x3E8, the table-fill loop, F130

@@ -24,10 +24,11 @@ The documents are large. Do not load them whole.
    checklist for the phase you are working in.
 3. **`twin-snakes-native-port-design.md`**: the architecture. It is binding
    (rule 12).
-4. **The findings (`HANDOFF.md` from `## Findings`, F1-F386)**: search them,
-   do not read them. Use `grep -n "### F<n> "` for a number, and grep a
-   symbol, address or env var to find what is already known about it. New
-   findings continue from **F396**.
+4. **The findings (`HANDOFF.md` from `## Findings`)**: search them, do not
+   read them. Use `grep -n "### F<n> "` for a number, and grep a symbol,
+   address or env var to find what is already known about it. New findings
+   take the number after the last one in the file
+   (`grep -n "^### F" HANDOFF.md | tail -1`).
 
 Where the documents disagree, the README's top-line status ("phase 0, not
 playable") is stale. MILESTONES and HANDOFF are current: phase 2, with phase 3
@@ -122,7 +123,15 @@ python3 tools/progress.py --check       # rule 14
 
 The game module (`-DMGS_BUILD_MODULE=ON`) needs DolRecomp output generated
 from the owner's own disc, with the engine REL generated using
-`--rel-bss 0x8054A180` (F355). The disc must hash-match `config/GGSPA4.toml`.
+`--rel-bss 0x8054A180` (F355; measured the same on US, F394). The disc must
+hash-match its region's `config/<GAMEID>.toml`. This fork's discs are US
+(`GGSEA4`); `tools/region-build.sh GGSEA4 ...` does the whole build.
+
+On this fork's PC the build lives in the WSL clone
+(`/home/jeffk/msg-twinsnakes-recomp`), not in the Windows checkout. `sudo`
+needs a password there, and `python3 tools/progress.py --check` cannot run
+because it needs PAL phase-0 outputs this fork never made (HANDOFF, "SETTING
+UP A NEW PC").
 
 ## Open work at hand-over (2026-09-25)
 

@@ -15,3 +15,18 @@ tracked_alloc        0x8004DD4C  DEMOReInit's PAL-to-US shift, same 0x74 size
 tracked_free         0x8004DDC0  DEMOReInit's PAL-to-US shift
 dol_text_end         0x80062240  main.dol header, end of the last text section
 rel_text_size        0x00454958  mgso.rel section 1 size, REL header
+# The engine's own globals, as OFFSETS into its .bss (MGS_OVERLAY_BSS_ADDR).
+# Each read from the US code that uses it, with mgso.rel's relocations
+# applied; the engine changed between regions (F388), so none is a shift.
+engine_bss_task_table 0x0005EA68  gcn_task_table_init: 12 levels of 0x44 from here; gcn_task_run_all and gcn_task_link
+engine_bss_task_mask  0x0005ED98  gcn_task_table_init's stw (the only one), the lwzu in gcn_task_mask_set/_clear
+engine_bss_heap_table 0x0005FE38  mulli 0x2c + this base in the allocator, +0x08 free list, +0x24/+0x28 size/free
+engine_bss_pool_array 0x0001896C  gcn_pool_find_free: 2 rings of 0x40; lock at +0x80 as on PAL
+engine_bss_movie_ctx  0x00036D24  mpeg_poll_stream_events: ctx+0x40 -> ctx+0x3C, code 1 sets it
+engine_bss_movie_node 0x00036D28  mpeg_poll_stream_events: code 0 writes node+0x44 = 1
+# Trace hooks in the engine, runtime addresses (.text at 0x7F0080EC).
+engine_main_loop      0x7F008174  REL .text 0x88: ends bl 0x80007180; bl gcn_task_run_all; b
+engine_task_run_all   0x7F3C7CC8  gcn_task_run_all, REL .text 0x3BFBDC
+engine_event_post     0x7F3C9494  44 bl callers, shares its queue with gcn_event_poll
+engine_huft_result    0x7F2F2D88  inflate_trees_dynamic+0x70, cmpwi r3,0 after its first huft_build
+engine_huft_loop      0x7F2F2BBC  huft_build+0x3E8: r19 += r21; cmplw r19,r30; blt

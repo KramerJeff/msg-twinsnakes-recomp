@@ -48,6 +48,17 @@ enum {
     MGS_G_tracked_free,
     MGS_G_dol_text_end,
     MGS_G_rel_text_size,
+    MGS_G_engine_bss_task_table,
+    MGS_G_engine_bss_task_mask,
+    MGS_G_engine_bss_heap_table,
+    MGS_G_engine_bss_pool_array,
+    MGS_G_engine_bss_movie_ctx,
+    MGS_G_engine_bss_movie_node,
+    MGS_G_engine_main_loop,
+    MGS_G_engine_task_run_all,
+    MGS_G_engine_event_post,
+    MGS_G_engine_huft_result,
+    MGS_G_engine_huft_loop,
     MGS_G_COUNT
 };
 
@@ -99,6 +110,17 @@ extern const uint32_t* mgs_guest_addr;
 #define MGS_GUEST_GGSPA4_tracked_free 0x8004E830u
 #define MGS_GUEST_GGSPA4_dol_text_end 0x80062050u
 #define MGS_GUEST_GGSPA4_rel_text_size 0x00456400u
+#define MGS_GUEST_GGSPA4_engine_bss_task_table 0x00023708u
+#define MGS_GUEST_GGSPA4_engine_bss_task_mask 0x00023A38u
+#define MGS_GUEST_GGSPA4_engine_bss_heap_table 0x00024AD8u
+#define MGS_GUEST_GGSPA4_engine_bss_pool_array 0x00055BF4u
+#define MGS_GUEST_GGSPA4_engine_bss_movie_ctx 0x00055EA4u
+#define MGS_GUEST_GGSPA4_engine_bss_movie_node 0x00055EA8u
+#define MGS_GUEST_GGSPA4_engine_main_loop 0x7F008174u
+#define MGS_GUEST_GGSPA4_engine_task_run_all 0x7F0FBA38u
+#define MGS_GUEST_GGSPA4_engine_event_post 0x7F0FD204u
+#define MGS_GUEST_GGSPA4_engine_huft_result 0x7F0F95CCu
+#define MGS_GUEST_GGSPA4_engine_huft_loop 0x7F0F9400u
 
 #define MGS_GUEST_GGSEA4_memset 0x800050B4u
 #define MGS_GUEST_GGSEA4___fill_mem 0x800050E4u
@@ -143,6 +165,17 @@ extern const uint32_t* mgs_guest_addr;
 #define MGS_GUEST_GGSEA4_tracked_free 0x8004DDC0u
 #define MGS_GUEST_GGSEA4_dol_text_end 0x80062240u
 #define MGS_GUEST_GGSEA4_rel_text_size 0x00454958u
+#define MGS_GUEST_GGSEA4_engine_bss_task_table 0x0005EA68u
+#define MGS_GUEST_GGSEA4_engine_bss_task_mask 0x0005ED98u
+#define MGS_GUEST_GGSEA4_engine_bss_heap_table 0x0005FE38u
+#define MGS_GUEST_GGSEA4_engine_bss_pool_array 0x0001896Cu
+#define MGS_GUEST_GGSEA4_engine_bss_movie_ctx 0x00036D24u
+#define MGS_GUEST_GGSEA4_engine_bss_movie_node 0x00036D28u
+#define MGS_GUEST_GGSEA4_engine_main_loop 0x7F008174u
+#define MGS_GUEST_GGSEA4_engine_task_run_all 0x7F3C7CC8u
+#define MGS_GUEST_GGSEA4_engine_event_post 0x7F3C9494u
+#define MGS_GUEST_GGSEA4_engine_huft_result 0x7F2F2D88u
+#define MGS_GUEST_GGSEA4_engine_huft_loop 0x7F2F2BBCu
 
 int mgs_guest_select(const char* game_id);
 const char* mgs_guest_region(void);

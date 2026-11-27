@@ -78,6 +78,26 @@ int main(void)
     CHECK(MGS_GUEST(__DSP_curr_task) == 0x8027E3D4u);
     CHECK(MGS_GUEST(dol_text_end) == 0x80062240u);
 
+    /* The engine's addresses: PAL is each literal the host used before,
+     * US what was read from the US engine's code. */
+    CHECK(mgs_guest_select("GGSPA4"));
+    CHECK(MGS_GUEST(engine_bss_heap_table) == 0x24AD8u);
+    CHECK(MGS_GUEST(engine_bss_task_table) == 0x23708u);
+    CHECK(MGS_GUEST(engine_bss_task_mask) == 0x23A38u);
+    CHECK(MGS_GUEST(engine_bss_pool_array) == 0x55BF4u);
+    CHECK(MGS_GUEST(engine_bss_movie_ctx) == 0x55EA4u);
+    CHECK(MGS_GUEST(engine_bss_movie_node) == 0x55EA8u);
+    CHECK(MGS_GUEST(engine_main_loop) == 0x7F008174u);
+    CHECK(MGS_GUEST(engine_task_run_all) == 0x7F0FBA38u);
+    CHECK(MGS_GUEST(engine_event_post) == 0x7F0FD204u);
+    CHECK(MGS_GUEST(engine_huft_result) == 0x7F0F95CCu);
+    CHECK(MGS_GUEST(engine_huft_loop) == 0x7F0F9400u);
+    CHECK(mgs_guest_select("GGSEA4"));
+    CHECK(MGS_GUEST(engine_bss_heap_table) == 0x5FE38u);
+    CHECK(MGS_GUEST(engine_bss_task_mask) == 0x5ED98u);
+    CHECK(MGS_GUEST(engine_task_run_all) == 0x7F3C7CC8u);
+    CHECK(MGS_GUEST(engine_huft_loop) == 0x7F2F2BBCu);
+
     CHECK(MGS_GUEST_FOR(GGSPA4, __OSSaveFPUContext) == 0x8001D7C8u);
     CHECK(MGS_GUEST_FOR(GGSEA4, OSLink) == 0x8002148Cu);
     CHECK(MGS_GUEST_FOR(GGSEA4, rel_text_size) == 0x00454958u);

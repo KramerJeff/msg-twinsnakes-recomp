@@ -142,9 +142,11 @@ by a PC drive; they are dumped on a Wii with CleanRip.
 
 Supported: `.iso`, `.gcm`, `.rvz`, or an extracted folder.
 
-The bring-up target is the PAL release, disc ID `GGSPA4`. US (`GGSEA4`) and
-Japanese (`GGSJA4`) support comes later — every address in the project is tied
-to a specific build.
+The project was brought up on the PAL release, disc ID `GGSPA4`. The US
+release (`GGSEA4`) is being added beside it and is the build this fork tests;
+it is not yet marked ready. Japanese (`GGSJA4`) support comes later. Every
+address in the project is tied to a specific build, so each region has its own
+tables under `config/`.
 
 ## Legal notice
 

@@ -181,8 +181,10 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
    and commit `config/GGSEA4.toml` with it.~~ Done (F389): 1,031 functions,
    and 15 engine functions.
 2. Align the data sections too, and check the 23 low-memory addresses.
-3. Name the engine's functions in `mgso.rel` by content (diagnostic strings,
-   call graph), not by size.
+   Still open: the 210 data symbols and 22 of the 23 addresses (F401).
+3. ~~Name the engine's functions in `mgso.rel` by content (diagnostic strings,
+   call graph), not by size.~~ Done for 39 of 44 (F401); five are not
+   proven and stay out.
 4. ~~Pick the region from the disc.~~ Done (F390); US is refused as not
    ready until 5 and 6 are done.
 5. ~~Generate the patch table per region.~~ Done (F391).
@@ -200,7 +202,15 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
    the US Windows-target code is generated and the release scripts take a
    game ID, but the DLL is not linked yet, because Docker Desktop on this
    PC needs its WSL integration switched on and its disk image moved off
-   the full C: drive (F397).
+   the full C: drive (F397). Jeff chose to skip the Windows build for now.
+   The engine addresses are done (F399, F400): no PAL engine address is
+   left in code the US build runs.
+9. The US game runs at 60 Hz, not 50 (F402): headless it measures about
+   46 fps against a 60 fps target. US stays `ready = 0` in `host/region.c`
+   until Jeff has seen it in a window and heard it.
+10. Open from this round: OSLink is never observed since F384 (F398), so
+    the traces gated on it never start; `HEAP_COUNT` is 8 where the US
+    engine has 6 heaps (F399); F399's fix is unverified on PAL.
 
 A new machine is set up with `tools/setup-linux.sh`, and a region is built
 and booted with `tools/region-build.sh` (F395). Both were run end to end on
@@ -16953,3 +16963,137 @@ run: the same would happen on PAL today. Making it observable again means
 adding OSLink to the guarded entries and a re-`generate`. The watch feeds
 the `[link]` line and the engine heap dumps, which is one reason those
 dumps print nonsense on US (the other is the PAL heap-table address).
+
+### F399 — The host read the engine's globals from where `.bss` was before F355
+
+**Believed.** `s_engine_bss = module + 0x4B6678 - 0x24AD8` (`host/main.c`,
+two sites) was the recompiled engine's `.bss`, and the heap and task dumps
+in the exit report read real engine state.
+
+**Measured.** That expression is 0x7F499BA0, the `.bss` inside the module
+image as it was before F355. Since F355 the engine is compiled with `.bss`
+at `MGS_OVERLAY_BSS_ADDR` (0x8054A180, measured the same on US in F394).
+On US the old heap dump printed eight "heaps" with free-list heads like
+0x000C0404, which is relocation data.
+
+**Result.** Both sites use `MGS_OVERLAY_BSS_ADDR`; the dead
+`HEAP_TABLE_IN_IMAGE` define is gone. The US dump now shows real heaps
+(`heap 2: size 14481408  free  3187008 … 2208 blocks`). **This is the one
+change here that alters PAL's run-time behaviour, and it was not run on
+PAL** (no PAL disc); the argument for PAL rests on F355 alone.
+
+**Open.** The US heap-init loop clears 6 descriptors (`cmpwi r29,6`) but
+`host/heaps.c` walks 8 (`HEAP_COUNT`); slots 6 and 7 read past the table
+and were zero in this run. PAL's count was not checked.
+
+### F400 — The engine's globals and trace hooks are per region
+
+**Believed** (F394). 11 engine values in `host/` were still PAL's, and
+F388 had shown they cannot be carried over by an offset.
+
+**Measured.** Each US value was read from the US `mgso.rel` with all
+118,105 relocations applied (module 0x7F008000, `.text` 0x7F0080EC, `.bss`
+0x8054A180), from the code that uses it:
+
+| name | PAL | US | evidence for US |
+|---|---|---|---|
+| engine_bss_task_table | 0x23708 | 0x5EA68 | `gcn_task_table_init` fills 12 entries of 0x44 from here; `gcn_task_run_all` and `gcn_task_link` use the same base |
+| engine_bss_task_mask | 0x23A38 | 0x5ED98 | 106 references and exactly one `stw`, in `gcn_task_table_init` |
+| engine_bss_heap_table | 0x24AD8 | 0x5FE38 | allocator: `mulli r7,r3,0x2c` plus this base, free list at +0x08 |
+| engine_bss_pool_array | 0x55BF4 | 0x1896C | `gcn_pool_find_free` loops 2 rings of stride 0x40; pool lock at +0x80 as on PAL |
+| engine_bss_movie_ctx | 0x55EA4 | 0x36D24 | `mpeg_poll_stream_events` copies ctx+0x40 to ctx+0x3C (F257's behaviour) |
+| engine_bss_movie_node | 0x55EA8 | 0x36D28 | the same function writes node+0x44 = 1 on a code-0 event |
+| engine_main_loop | 0x7F008174 | 0x7F008174 | `.text` 0x88 in both; ends `bl 0x80007180; bl gcn_task_run_all; b` |
+| engine_task_run_all | 0x7F0FBA38 | 0x7F3C7CC8 | the scheduler body; its only `bl` caller is the main loop |
+| engine_event_post | 0x7F0FD204 | 0x7F3C9494 | 44 `bl` callers, as F265 counted |
+| engine_huft_result | 0x7F0F95CC | 0x7F2F2D88 | `inflate_trees_dynamic`+0x70, the `cmpwi r3,0` after `bl huft_build` |
+| engine_huft_loop | 0x7F0F9400 | 0x7F2F2BBC | `huft_build`+0x3E8, the same offset as PAL |
+
+The first six are offsets into `.bss`; the rest are run-time addresses. The
+blocks moved by different amounts (`.bss` +0x3B360 for the task block,
+-0x1F180 for the movie, -0x3D288 for the rings; `.text` +0x2CC290 for the
+scheduler, +0x1F97BC for zlib), which is why no single offset works.
+
+`MGS_REL_TEXT_BASE` (0x7F0080EC) and `MGS_DOL_TEXT_BASE` (0x80003100) were
+checked against the US file headers and are the same as PAL.
+
+**Result.** The 11 values are in each region's `host-addresses.txt` and
+read through `MGS_GUEST(...)`. PAL's generated tables gained only the 11
+old literals: no existing line of `guest_addrs.{c,h}` changed, and
+`patch_table.c` is byte-identical. `test_guest_addrs` checks the 11 PAL
+literals and 4 US values. A 60 s US boot (0 fallbacks, `unhandled: 0`)
+dumps a task table naming `mpeg_movie_task`, five
+`gcn_stream_discard_task`, one `gcn_stream_fill_task` and
+`gcn_demo_player_task`, and a movie context with key 0x006647BA, the one
+F265 names.
+
+After this the only `0x7E`/`0x7F` literals left in code are the
+second-window base, the module load address, the REL text base and
+0x7FFFFFFF. F392's other engine addresses survive only in comments, as PAL
+observations.
+
+**Not shown.** Of the five trace hooks, the main-loop and huft-loop hooks
+fired on US; the scheduler, event-post and huft-result hooks printed
+nothing in 60 s. Those hooks only see the pc at dispatch boundaries
+(F131), so silence proves nothing either way.
+
+### F401 — 24 more PAL engine names placed in the US engine by content
+
+**Believed** (F389). The US engine map had 15 of PAL's 44 names; the other
+29 were not found by alignment.
+
+**Measured.** 24 of the 29 are placed in
+`config/symbols/GGSEA4/mgso.rel.symbols.txt` by messages, call graph,
+globals and structure, never by size or position, each with its evidence
+in a comment block marked hand-placed so regenerating the transferred part
+keeps it. Every US size equals the PAL size. They are: `sqrtf`; the task
+scheduler (`gcn_task_table_init`, `_run_all`, `_link`, `_mask_set`,
+`_mask_clear`, `gcn_event_poll`); zlib (`inflate_trees_bits`, `_dynamic`,
+`_fixed`, `huft_build`, `inflate_fast`, by zlib's own messages);
+`NewFallingFloor` (its three messages); the sphere map
+(`gcn_emit_sphere_strips`, `gcn_gx_end`, `gcn_gx_write3f`,
+`gcn_gx_write3f_pos`); the movie (`mpeg_movie_task`,
+`mpeg_poll_stream_events`, `mpeg_movie_spawn`); and the record-pool
+consumers (`gcn_stream_fill_task`, `gcn_stream_discard_task`,
+`gcn_demo_next_frame`, `gcn_demo_player_task`).
+
+**Not proven, left out:** `gcn_stream_serve_requests` (candidate 0x10600,
+but it calls OSReceiveMessage where HANDOFF's chain names OSSendMessage),
+`mpeg_movie_register` (0x2D66D4), `mpeg_movie_init` (0x2D6C68),
+`mpeg_movie_create` (0x2D70B4), `gcn_demo_stream_ready` (0x18F9E4). The
+call relations and sizes fit, but there is no PAL description of their
+behaviour to check against. The order of `gcn_gx_write3f` and
+`gcn_gx_write3f_pos` is inferred from their position beside the sphere
+routine.
+
+**Also.** The US main.dol has no `printf`: `__pformatter` has exactly four
+callers (sprintf, vsprintf, vprintf, fprintf), and fprintf ends where
+`__StringWrite` begins, the slot where PAL keeps printf. Nothing in host,
+runtime or game uses its address.
+
+**Not done** (US checklist item 2): the 210 data symbols, and 22 of the 23
+low-memory addresses (the TV mode word at 0x800000CC is already chosen
+from the disc in `runtime/os/boot_info.c`).
+
+### F402 — The US game runs the display at 60 Hz; the exit report said 50
+
+**Believed** (F394, F396). The US build ran at "37 fps at 50.000 Hz".
+
+**Measured.** The exit report multiplied by a fixed 50.0 and printed
+"at 50.000 Hz" whatever the guest programmed. Reading the VI format the
+guest set (`mgs_mmio_vi_is_pal`, already used for the display's fps cap), a
+60 s headless US boot prints `mean 1.310 fields/frame = 45.80 fps at
+60.000 Hz` and presentation `mean 45.60 fps`. The US game programs NTSC.
+
+**Result.** Both cadence lines use the programmed rate. US frame-rate
+fps figures recorded before this (F396's 37.69 fps, the 37.02 fps in the
+boot log of that time) were computed against 50 and are 6/5 too low; the
+fields-per-frame figures were right. The target for US is 60 fields a second, not PAL's 50.
+
+The field histogram differs a lot between runs on this PC (`0 fields:` 13
+in this run, 398 and 567 in runs made while other builds were using the
+CPU). Not investigated; headless cadence here should not be compared
+across runs made under different load.
+
+The `audio:` line is relabelled `AI/DSP register model (not the mixer; see
+"AX mixer" above)` (F398).

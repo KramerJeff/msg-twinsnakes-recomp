@@ -23,8 +23,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/* From the engine's disassembly; see the comment above. */
-#define HEAP_TABLE_OFF   0x24AD8u
+/* From the engine's disassembly; see the comment above. The table's offset
+ * into .bss is per region (PAL 0x24AD8): the engine changed between
+ * releases (F388), so it lives in config/symbols/<GAMEID>/host-addresses.txt.
+ * The stride and field offsets were read again in the US allocator and are
+ * the same. */
+#define HEAP_TABLE_OFF   MGS_GUEST(engine_bss_heap_table)
 #define HEAP_STRIDE      0x2Cu
 #define HEAP_FREELIST    0x08u
 #define HEAP_SIZE        0x24u
@@ -40,12 +44,12 @@
 
 /* Where the RECOMPILED overlay keeps the table.
  *
- * Not the game's allocated .bss: the recompiled code resolves its own global
- * addresses at recompile time, so the engine's heaps live in the image at
- * 0x7F4BE678 - read straight out of the generated code for fn_1_F4988, which
- * forms it as `lis 32588` then `addi -6536`. Expressed relative to the module
- * base so it follows the overlay wherever it is loaded. */
-#define HEAP_TABLE_IN_IMAGE 0x4B6678u
+ * ~~In the image at 0x7F4BE678, `module + 0x4B6678`.~~ That was true before
+ * F355. The engine is now recompiled with its .bss at MGS_OVERLAY_BSS_ADDR,
+ * the game's own allocation, so the table is at that address plus
+ * HEAP_TABLE_OFF; the callers pass MGS_OVERLAY_BSS_ADDR as `rel_bss`. The
+ * old image address held relocation data, and the dump printed it as
+ * heaps (seen on the US build, 2026-11-27). */
 
 void mgs_dump_heaps(void* cpu, uint32_t rel_bss);
 void mgs_dump_heaps(void* cpu, uint32_t rel_bss)
@@ -229,8 +233,11 @@ void mgs_clear_overlay_bss(void* cpu, uint32_t module)
  * off, and what each one would call. That turns "the renderer stopped" into
  * a specific question about a specific node.
  */
-#define TASK_TABLE_OFF   0x23708u
-#define TASK_MASK_OFF    0x23A38u
+/* The two .bss offsets are per region (PAL 0x23708 and 0x23A38, US 0x5EA68
+ * and 0x5ED98); the layout below was read again in the US scheduler and is
+ * the same. */
+#define TASK_TABLE_OFF   MGS_GUEST(engine_bss_task_table)
+#define TASK_MASK_OFF    MGS_GUEST(engine_bss_task_mask)
 #define TASK_LEVELS      12u
 #define TASK_LEVEL_SIZE  0x44u
 #define TASK_LEVEL_HEAD  0x00u
@@ -427,9 +434,10 @@ void mgs_dump_ring(void* cpu, uint32_t ring)
  * two record rings from bss_55BF4. So one flag gives the same picture in any
  * run, and a moved allocation stops being a silent wrong answer.
  */
-#define MOVIE_CTX_PTR   0x55EA4u
-#define MOVIE_NODE_PTR  0x55EA8u
-#define POOL_ARRAY      0x55BF4u
+/* Per region; the bss_55xxx names above are PAL's offsets. */
+#define MOVIE_CTX_PTR   MGS_GUEST(engine_bss_movie_ctx)
+#define MOVIE_NODE_PTR  MGS_GUEST(engine_bss_movie_node)
+#define POOL_ARRAY      MGS_GUEST(engine_bss_pool_array)
 
 void mgs_report_movie(void* cpu, uint32_t rel_bss);
 void mgs_report_movie(void* cpu, uint32_t rel_bss)

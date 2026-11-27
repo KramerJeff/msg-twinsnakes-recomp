@@ -48,6 +48,17 @@ static const char* const k_names[] = {
     "tracked_free",
     "dol_text_end",
     "rel_text_size",
+    "engine_bss_task_table",
+    "engine_bss_task_mask",
+    "engine_bss_heap_table",
+    "engine_bss_pool_array",
+    "engine_bss_movie_ctx",
+    "engine_bss_movie_node",
+    "engine_main_loop",
+    "engine_task_run_all",
+    "engine_event_post",
+    "engine_huft_result",
+    "engine_huft_loop",
 };
 
 static const uint32_t k_addr_GGSPA4[] = {
@@ -94,6 +105,17 @@ static const uint32_t k_addr_GGSPA4[] = {
     0x8004E830u,   /* tracked_free */
     0x80062050u,   /* dol_text_end */
     0x00456400u,   /* rel_text_size */
+    0x00023708u,   /* engine_bss_task_table */
+    0x00023A38u,   /* engine_bss_task_mask */
+    0x00024AD8u,   /* engine_bss_heap_table */
+    0x00055BF4u,   /* engine_bss_pool_array */
+    0x00055EA4u,   /* engine_bss_movie_ctx */
+    0x00055EA8u,   /* engine_bss_movie_node */
+    0x7F008174u,   /* engine_main_loop */
+    0x7F0FBA38u,   /* engine_task_run_all */
+    0x7F0FD204u,   /* engine_event_post */
+    0x7F0F95CCu,   /* engine_huft_result */
+    0x7F0F9400u,   /* engine_huft_loop */
 };
 
 static const uint32_t k_addr_GGSEA4[] = {
@@ -140,6 +162,17 @@ static const uint32_t k_addr_GGSEA4[] = {
     0x8004DDC0u,   /* tracked_free */
     0x80062240u,   /* dol_text_end */
     0x00454958u,   /* rel_text_size */
+    0x0005EA68u,   /* engine_bss_task_table */
+    0x0005ED98u,   /* engine_bss_task_mask */
+    0x0005FE38u,   /* engine_bss_heap_table */
+    0x0001896Cu,   /* engine_bss_pool_array */
+    0x00036D24u,   /* engine_bss_movie_ctx */
+    0x00036D28u,   /* engine_bss_movie_node */
+    0x7F008174u,   /* engine_main_loop */
+    0x7F3C7CC8u,   /* engine_task_run_all */
+    0x7F3C9494u,   /* engine_event_post */
+    0x7F2F2D88u,   /* engine_huft_result */
+    0x7F2F2BBCu,   /* engine_huft_loop */
 };
 
 static const struct { const char* id; const uint32_t* addr; } k_regions[] = {

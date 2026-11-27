@@ -203,17 +203,21 @@ run it.
       changed between regions.
 - [ ] **US symbol maps in `config/symbols/GGSEA4/`** — partly (F389):
       1,031 main.dol functions and 15 engine functions transferred,
-      `config/GGSEA4.toml` committed. Not yet: data symbols (210), the other
-      29 named engine functions, `printf`.
+      `config/GGSEA4.toml` committed. 24 more engine functions placed by
+      content (F401), 39 of 44. Not yet: data symbols (210), five engine
+      functions that could not be proved. The US main.dol has no `printf`
+      (F401).
 - [x] **The host picks its region from disc 1's ID** (F390): region table
       checked against each config by `region` test; US recognised and refused
       as not ready.
 - [x] **Patch table generated per region** (F391): both regions patch all
       39 functions, selected at start-up from disc 1's region.
-- [ ] **Hard-coded PAL addresses looked up per region** — partly (F392,
-      F394): 43 per region, functions from the symbol map and data, unnamed
-      code and layout values from `host-addresses.txt`. Not yet: the
-      engine's addresses.
+- [x] **Hard-coded PAL addresses looked up per region** (F392, F394,
+      F400): 54 per region, functions from the symbol map and data, unnamed
+      code and layout values from `host-addresses.txt`, including the
+      engine's 11 (F400). The host also read the engine's globals from the
+      pre-F355 `.bss` address on both regions; fixed (F399), unverified on
+      PAL.
 - [x] **Setup and region build are scripts** (F395, F396): `tools/setup-linux.sh`
       and `tools/region-build.sh`, checked by the `setup_scripts` test. Run
       end to end on a fresh WSL2 machine (F396); `boot` now raises the

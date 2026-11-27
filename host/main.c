@@ -70,15 +70,19 @@ static void task_mask_watch(void* cpu)
      *
      * The first version read this where the final report does, which is
      * after the run - so the watch never fired once. The host already
-     * watches OSLink go past and keeps its arguments; the overlay's globals
-     * are a fixed offset from the module it was handed. */
+     * watches OSLink go past and keeps its arguments.
+     *
+     * The globals are at MGS_OVERLAY_BSS_ADDR, where the engine was
+     * recompiled to keep them (F355), not at `module + 0x491BA0` inside the
+     * image, which is where they were before F355 and where this read until
+     * the US work found the heap dump printing relocation data. */
     if (!s_engine_bss) {
         uint32_t mod_ = 0u;
         if (!mgs_module_watch_result(&mod_, NULL) || !mod_) return;
-        s_engine_bss = mod_ + 0x4B6678u - 0x24AD8u;
+        s_engine_bss = MGS_OVERLAY_BSS_ADDR;
     }
     if (changes > 40u) return;
-    mask = mgs_module_guest_read32(cpu, s_engine_bss + 0x23A38u);
+    mask = mgs_module_guest_read32(cpu, s_engine_bss + MGS_GUEST(engine_bss_task_mask));
     if (mask == last) return;
     last = mask;
     ++changes;
@@ -114,8 +118,8 @@ static void movie_kick(void* cpu)
     if (on < 0) on = getenv("MGS_MOVIE_KICK") != NULL;
     if (!on || !s_engine_bss) return;
 
-    ctx  = mgs_module_guest_read32(cpu, s_engine_bss + 0x55EA4u);
-    node = mgs_module_guest_read32(cpu, s_engine_bss + 0x55EA8u);
+    ctx  = mgs_module_guest_read32(cpu, s_engine_bss + MGS_GUEST(engine_bss_movie_ctx));
+    node = mgs_module_guest_read32(cpu, s_engine_bss + MGS_GUEST(engine_bss_movie_node));
     if (!ctx || !node) return;
     /* Only while it is actually parked: state 1, nothing already pending. */
     if (mgs_module_guest_read32(cpu, node + 0x44u) != 1u) { quiet = 0; return; }
@@ -146,7 +150,7 @@ static void movie_clock_trace(void* cpu)
     if (!on || !s_engine_bss) return;
     if ((++n % 200u) != 0u) return;
 
-    node = mgs_module_guest_read32(cpu, s_engine_bss + 0x55EA8u);
+    node = mgs_module_guest_read32(cpu, s_engine_bss + MGS_GUEST(engine_bss_movie_node));
     if (!node) return;
     stream = mgs_module_guest_read32(cpu, node + 0x3Cu);
     if (!stream) return;
@@ -189,7 +193,7 @@ static void movie_state_trace(void* cpu)
     if (!on || !s_engine_bss) return;
     ++ticks;
 
-    node = mgs_module_guest_read32(cpu, s_engine_bss + 0x55EA8u);
+    node = mgs_module_guest_read32(cpu, s_engine_bss + MGS_GUEST(engine_bss_movie_node));
     if (!node) return;
     st = mgs_module_guest_read32(cpu, node + 0x44u);
     if (st > 4u) {                       /* not a state: stale object */
@@ -1244,7 +1248,8 @@ static void trace_sem_signal(void* cpu, const uint32_t* gpr)
             mgs_module_lr(cpu));
 }
 
-/* The engine loop the boot stops in (HANDOFF F130), at REL .text 0xF1314.
+/* The engine loop the boot stops in (HANDOFF F130), at huft_build+0x3E8:
+ * REL .text 0xF1314 on PAL, 0x2EAAD0 on US (engine_huft_loop).
  *
  * Its body advances by r21 and compares against r30:
  *     r19 += r21;  while (r19 < r30) ...
@@ -1459,10 +1464,10 @@ static void trace_stuck_loop(void* cpu, const uint32_t* gpr)
         return;
     }
     fprintf(stderr,
-            "[loop] at REL 0xF1314:  r19=0x%08X (index)  r21=0x%08X (stride)"
+            "[loop] at 0x%08X (huft_build+0x3E8):  r19=0x%08X (index)  r21=0x%08X (stride)"
             "  r30=0x%08X (bound)  r25=0x%08X (base)\n"
             "[loop] r24=0x%08X  r26=0x%08X  r11=0x%08X  r12=0x%08X%s\n",
-            gpr[19], gpr[21], gpr[30], gpr[25],
+            MGS_GUEST(engine_huft_loop), gpr[19], gpr[21], gpr[30], gpr[25],
             gpr[24], gpr[26], gpr[11], gpr[12],
             gpr[21] == 0u ? "   <-- STRIDE IS ZERO: this loop cannot end"
                           : "");
@@ -1470,8 +1475,9 @@ static void trace_stuck_loop(void* cpu, const uint32_t* gpr)
 
 /* huft_build's RETURN CODE, read where the caller tests it.
  *
- * 0x7F0F95CC is the `cmpwi r3, 0` immediately after the first call in
- * inflate_trees_dynamic, so r3 here is exactly what huft_build returned:
+ * engine_huft_result (PAL 0x7F0F95CC, US 0x7F2F2D88) is the `cmpwi r3, 0`
+ * immediately after the first call in inflate_trees_dynamic, at +0x70 in
+ * both regions, so r3 here is exactly what huft_build returned:
  * 0 on success, and -3, -4 or -5 for Z_DATA_ERROR, Z_MEM_ERROR or
  * Z_BUF_ERROR. That single number decides the whole diagnosis - a boot that
  * inflates successfully for ever is decompressing something enormous, and one
@@ -2194,13 +2200,16 @@ int main(int argc, char** argv)
                             mgs_module_trace_calls2(MGS_GUEST(OSUnlockMutex), trace_unlock);
                         }
                         if (getenv("MGS_TRACE_ENGINE")) {
-                            /* REL offsets 0x88 and 0xF394C, at the overlay's
-                             * load address. */
-                            mgs_module_trace_calls(0x7F008174u, trace_mainloop);
-                            mgs_module_trace_calls2(0x7F0FBA38u, trace_sched);
+                            /* The main loop (REL .text 0x88 in both regions)
+                             * and gcn_task_run_all (PAL .text 0xF394C, US
+                             * 0x3BFBDC), at the overlay's load address. The
+                             * engine hooks are per region: it changed between
+                             * releases (F388). */
+                            mgs_module_trace_calls(MGS_GUEST(engine_main_loop), trace_mainloop);
+                            mgs_module_trace_calls2(MGS_GUEST(engine_task_run_all), trace_sched);
                         }
                         if (getenv("MGS_TRACE_EVENT"))
-                            mgs_module_trace_calls3(0x7F0FD204u, trace_event_post);
+                            mgs_module_trace_calls3(MGS_GUEST(engine_event_post), trace_event_post);
                         if (getenv("MGS_TRACE_MSG")) {
                             mgs_module_trace_calls(MGS_GUEST(OSReceiveMessage), trace_recv);
                             mgs_module_trace_calls2(MGS_GUEST(OSSendMessage), trace_send);
@@ -2210,11 +2219,11 @@ int main(int argc, char** argv)
                             mgs_module_trace_calls2(MGS_GUEST(OSWakeupThread), trace_wakeup);
                         }
                         if (getenv("MGS_TRACE_HUFT"))
-                            mgs_module_trace_calls4(0x7F0F95CCu, trace_huft_result);
+                            mgs_module_trace_calls4(MGS_GUEST(engine_huft_result), trace_huft_result);
                         if (getenv("MGS_TRACE_TEXOBJ"))
                             mgs_module_trace_calls(MGS_GUEST(GXInitTexObj), trace_init_texobj);
                         if (getenv("MGS_TRACE_LOOP"))
-                            mgs_module_trace_calls3(0x7F0F9400u, trace_stuck_loop);
+                            mgs_module_trace_calls3(MGS_GUEST(engine_huft_loop), trace_stuck_loop);
                         if (getenv("MGS_TRACE_THREADS")) {
                             mgs_module_trace_calls3(MGS_GUEST(OSSuspendThread), trace_suspend);
                             mgs_module_trace_calls4(MGS_GUEST(OSResumeThread), trace_resume);
@@ -3522,9 +3531,10 @@ int main(int argc, char** argv)
                                 printf("OSLink saw: module 0x%08X  bss 0x%08X\n",
                                        mod_, bss_);
                                 /* The RECOMPILED overlay's globals, which is
-                                 * where the engine actually keeps them. */
+                                 * where the engine actually keeps them: the
+                                 * address its .bss was compiled at (F355). */
                                 if (mod_) {
-                                    uint32_t bss = mod_ + 0x4B6678u - 0x24AD8u;
+                                    uint32_t bss = MGS_OVERLAY_BSS_ADDR;
                                     /* The overlay's base is only known once
                                      * OSLink has run, so the map is bound
                                      * here rather than at startup. */
@@ -3576,10 +3586,17 @@ int main(int argc, char** argv)
                                     if (h[k]) printf(" %u field%s:%llu", k,
                                                      k == 1u ? "" : "s",
                                                      (unsigned long long)h[k]);
+                                /* The field rate is the one the guest
+                                 * programmed (F402): 50 for PAL, 60 for the
+                                 * US release. It was a fixed 50.0 here. */
+                                const double hz =
+                                    mgs_mmio_vi_is_pal(mgs_host_mmio()) ? 50.0
+                                                                        : 60.0;
                                 printf("   mean %.3f fields/frame = %.2f fps "
-                                       "at 50.000 Hz\n",
+                                       "at %.3f Hz\n",
                                        (double)wf / (double)tot,
-                                       wf ? 50.0 * (double)tot / (double)wf : 0.0);
+                                       wf ? hz * (double)tot / (double)wf : 0.0,
+                                       hz);
                             }
                         }
                         {   /* And what the viewer gets - see
@@ -3599,7 +3616,9 @@ int main(int argc, char** argv)
                                                k == 1u ? "" : "s",
                                                (unsigned long long)s_present_hist[k]);
                                 printf("   mean %.2f fps\n",
-                                       wf ? 50.0 * (double)tot / (double)wf : 0.0);
+                                       wf ? (mgs_mmio_vi_is_pal(mgs_host_mmio())
+                                                 ? 50.0 : 60.0)
+                                            * (double)tot / (double)wf : 0.0);
                             }
                         }
                         printf("retrace ticks: %llu   interrupts delivered: %llu  "
@@ -3699,11 +3718,19 @@ int main(int argc, char** argv)
                              * interface's own control word says whether
                              * playback was ever started, and its sample
                              * counter whether anything believes time is
-                             * passing in samples. */
+                             * passing in samples.
+                             *
+                             * THIS IS THE REGISTER MODEL, NOT THE SOUND (F398).
+                             * Sound is made by the AX mixer, reported above
+                             * as "audio DMA", "AX mixer" and "DSP task
+                             * mails". A working run prints "2 mails, STOPPED"
+                             * here on both regions, and that was once read
+                             * as "audio does not start". */
                             {
                                 uint32_t aicr = mgs_mmio_read(mgs_host_mmio(),
                                                               0xCC006C00u, 4u);
-                                printf("audio: %u mails to the DSP, "
+                                printf("AI/DSP register model (not the mixer; see "
+                                       "\"AX mixer\" above): %u mailbox mails, "
                                        "AI control 0x%08X (%s, %s), "
                                        "%u samples counted\n",
                                        mgs_mmio_dsp_mails_sent(mgs_host_mmio()),

@@ -1,10 +1,19 @@
 # mgso.rel symbols — GGSEA4 (US), the engine overlay, SHA-1 239b8426c412b7c58490ccc6e4b7c0c6d78a0340
 #
-# GENERATED, do not edit by hand. Transferred from
+# TWO PARTS.
+#
+# The first block is GENERATED: transferred from
 # config/symbols/GGSPA4/mgso_pal.rel.symbols.txt by tools/transfer-symbols.py
 # (HANDOFF F388, F389), by the same address, size and run rule as main.dol.
-# The engine changed between regions, so only the functions that line up in
-# runs are here; the rest of the PAL names are not yet placed.
+# The engine changed between regions, so only 15 functions line up in runs.
+#
+# The second block, "placed by content", is NOT generated and must be kept
+# when the first is regenerated. Each PAL name there was placed in the US
+# engine by what the function does, read with mgso.rel's relocations
+# applied: the strings it references, its callers and callees, the globals
+# it touches. Never by size or position alone. The size column is the US
+# function's own extent; every one equals PAL's. A PAL name that could not
+# be proven is left out.
 #
 # Format: <section> <offset> <size> <name> <origin>
 #
@@ -26,3 +35,70 @@
 .text 0x0F6978 0x11C gcn_pool_acquire own
 .text 0x0F6A94 0x054 gcn_pool_clear_entry_flag own
 .text 0x0F6AE8 0x050 gcn_pool_free own
+
+# ---- placed by content (not generated; keep when regenerating) ------------
+#
+# libm. frsqrte then three Newton-Raphson rounds; `ble` exits with f1
+# untouched for x <= 0. Called by gcn_emit_sphere_strips on 1 - (x*x + y*y).
+.text 0x0074CC 0x70 sqrtf own
+
+# The scheduler block. gcn_task_table_init lays out 12 levels of 0x44 from
+# .bss+0x5EA68, gates from a halfword table, and holds the ONLY stw that
+# names the mask (.bss+0x5ED98; 106 references, 1 store). gcn_task_run_all:
+# li r28,12, gate & mask skips a level, flags 12..15 skip a node, bctrl;
+# its one bl caller is the main loop at .text 0x88. gcn_task_link: mulli
+# 0x44 into the same table. mask_set/_clear: lwzu of the mask, or / andc,
+# stw 0(r4). gcn_event_poll returns 0 at once if the mask is non-zero.
+.text 0x3BFB5C 0x080 gcn_task_table_init own
+.text 0x3BFBDC 0x0D4 gcn_task_run_all own
+.text 0x3BFCB0 0x038 gcn_task_link own
+.text 0x3C087C 0x014 gcn_task_mask_set own
+.text 0x3C0890 0x014 gcn_task_mask_clear own
+.text 0x3C1538 0x140 gcn_event_poll own
+
+# zlib. inflate_trees_bits holds "oversubscribed dynamic bit lengths tree"
+# and "incomplete dynamic bit lengths tree"; inflate_trees_dynamic holds the
+# five messages named in the PAL map; huft_build is the only callee of both
+# (three bl sites). bits, dynamic and fixed are contiguous after huft_build
+# as on PAL, and the next function starts a different unit. inflate_fast
+# reads r8+0/+4 and r7+0x1C/0x20/0x2C/0x30/0x34 as PAL's note describes,
+# and holds "invalid distance code" and "invalid literal/length code".
+.text 0x2E9AAC 0x454 inflate_fast struct-abi
+.text 0x2EA6E8 0x4A4 huft_build message
+.text 0x2EAB8C 0x0A0 inflate_trees_bits closed-region
+.text 0x2EAC2C 0x17C inflate_trees_dynamic message
+.text 0x2EADA8 0x038 inflate_trees_fixed closed-region
+
+# Its three "... :: NewFallingFloor" messages.
+.text 0x33164C 0x26C NewFallingFloor message
+
+# Sphere map. GXBegin(0x98 GX_TRIANGLESTRIP, GX_VTXFMT2, 66) in a 32-strip
+# loop, sqrtf of 1 - (x*x + y*y), two three-float writes to 0xCC008000 per
+# vertex; the blr and the two writers follow it as on PAL, and the one
+# called first in the loop (position) is the second of the two.
+.text 0x3B05DC 0x20C gcn_emit_sphere_strips own
+.text 0x3B07E8 0x004 gcn_gx_end own
+.text 0x3B07EC 0x014 gcn_gx_write3f own
+.text 0x3B0800 0x014 gcn_gx_write3f_pos own
+
+# The movie. mpeg_movie_task: a state machine on node+0x44 (0..4), the two
+# mpegGCN.c asserts at lines 905 and 910, and the task table holds it.
+# mpeg_poll_stream_events: copies ctx+0x40 to ctx+0x3C through the context
+# pointer at .bss+0x36D24, and on a code-0 event writes 1 to node+0x44
+# through .bss+0x36D28, as F257 describes. mpeg_movie_spawn forms the
+# pointer to mpeg_movie_task and creates the task.
+.text 0x2D5C34 0x0E0 mpeg_poll_stream_events own
+.text 0x2D5D14 0x5CC mpeg_movie_task own
+.text 0x2D65FC 0x07C mpeg_movie_spawn own
+
+# The stream consumers, by their calls into the record pool. 11 call sites
+# of gcn_pool_acquire, as on PAL, two with literal tags (2 and 0x10).
+# gcn_demo_next_frame holds the tag-2 one; gcn_demo_player_task is a task
+# and its only caller. gcn_stream_discard_task is a task that acquires by
+# the node's tag and frees at once; five of it run in a US boot, as five do
+# on PAL. gcn_stream_fill_task is a task that acquires, copies into its
+# buffer with node+0xBC accounting, and ends by calling the request server.
+.text 0x010850 0x144 gcn_stream_fill_task own
+.text 0x01A81C 0x084 gcn_stream_discard_task own
+.text 0x18F690 0x054 gcn_demo_next_frame own
+.text 0x18F6E4 0x2F0 gcn_demo_player_task own
