@@ -210,13 +210,14 @@ run it.
       as not ready.
 - [x] **Patch table generated per region** (F391): both regions patch all
       39 functions, selected at start-up from disc 1's region.
-- [ ] **Hard-coded PAL addresses looked up per region** — partly (F392):
-      all 24 named SDK functions the host uses come from a per-region
-      table. Not yet: unnamed code, data and engine addresses.
-- [ ] **Game module built and booted from the US discs** — partly (F393):
-      built (`-DGAME_ID=GGSEA4`) and booted headless behind
-      `MGS_ALLOW_UNFINISHED_REGION=1`; stops on a PAL address in
-      `host/dvd_pump.c`. Not yet: the engine `.bss` address for US.
+- [ ] **Hard-coded PAL addresses looked up per region** — partly (F392,
+      F394): 43 per region, functions from the symbol map and data, unnamed
+      code and layout values from `host-addresses.txt`. Not yet: the
+      engine's addresses.
+- [ ] **Game module built and booted from the US discs** — partly (F393,
+      F394): built (`-DGAME_ID=GGSEA4`), runs 90 s headless behind
+      `MGS_ALLOW_UNFINISHED_REGION=1` with 0 fallbacks; engine `.bss` at
+      0x8054A180, as PAL. Not yet: seen in a window, audio running.
 
 ## Why this order
 

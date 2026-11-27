@@ -18,6 +18,7 @@
  * that, these offsets name a structure the host cannot find.
  */
 #include "module.h"
+#include "os/guest_addrs.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -490,7 +491,7 @@ void mgs_report_movie(void* cpu, uint32_t rel_bss)
  * than assumed: the displacement is decoded from the instruction itself, so
  * this keeps working if the map moves.
  */
-#define OS_SET_INTERRUPT_HANDLER 0x8001FD18u
+#define OS_SET_INTERRUPT_HANDLER MGS_GUEST(__OSSetInterruptHandler)
 #define OS_INTERRUPT_COUNT       32u
 
 void mgs_report_interrupts(void* cpu);

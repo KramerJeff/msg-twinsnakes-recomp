@@ -14,6 +14,7 @@
 #include "module.h"
 #include "platform/mmio.h"
 #include "os/os_runtime.h"
+#include "os/guest_addrs.h"
 
 #include <time.h>
 #include "dynlib.h"
@@ -1186,7 +1187,7 @@ void mgs_module_set_display(void (*fn)(void)) { s_display = fn; }
  * tools/dolphin-watch.py takes the same snapshot from a Dolphin run with
  * DOLPHIN_DUMP_ATFRAME, and tools/compare-mem.py puts the two side by side.
  */
-#define VI_GET_RETRACE_COUNT 0x8002BF34u
+#define VI_GET_RETRACE_COUNT MGS_GUEST(VIGetRetraceCount)
 
 /* Set only when the instruction is not the one expected - a permanent
  * failure, as against "r13 is not loaded yet", which is every field until

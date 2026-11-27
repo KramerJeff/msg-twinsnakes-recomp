@@ -23,6 +23,16 @@ static uint32_t map_address(const char* game_id, const char* name)
         if (!strcmp(sym, name)) { found = (uint32_t)strtoul(addr, NULL, 16); break; }
     }
     fclose(f);
+    if (found) return found;
+    snprintf(path, sizeof path, "config/symbols/%s/host-addresses.txt", game_id);
+    f = fopen(path, "r");
+    if (!f) return 0u;
+    while (fgets(line, sizeof line, f)) {
+        if (line[0] == '#') continue;
+        if (sscanf(line, "%255s %31s", sym, addr) != 2) continue;
+        if (!strcmp(sym, name)) { found = (uint32_t)strtoul(addr, NULL, 16); break; }
+    }
+    fclose(f);
     return found;
 }
 
@@ -59,6 +69,18 @@ int main(void)
 
     CHECK(mgs_guest_select("GGSPA4"));
     CHECK(MGS_GUEST(OSLink) == 0x80020AD8u);
+    CHECK(MGS_GUEST(OSDisableScheduler) == 0x80022FF4u);
+    CHECK(MGS_GUEST(__AXPB) == 0x801F5E00u);
+    CHECK(MGS_GUEST(dol_text_end) == 0x80062050u);
+
+    CHECK(mgs_guest_select("GGSEA4"));
+    CHECK(MGS_GUEST(OSDisableScheduler) == 0x800239A8u);
+    CHECK(MGS_GUEST(__DSP_curr_task) == 0x8027E3D4u);
+    CHECK(MGS_GUEST(dol_text_end) == 0x80062240u);
+
+    CHECK(MGS_GUEST_FOR(GGSPA4, __OSSaveFPUContext) == 0x8001D7C8u);
+    CHECK(MGS_GUEST_FOR(GGSEA4, OSLink) == 0x8002148Cu);
+    CHECK(MGS_GUEST_FOR(GGSEA4, rel_text_size) == 0x00454958u);
 
     if (failures) {
         printf("%d failure(s)\n", failures);

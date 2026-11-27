@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import os
 import re
 import sys
 
@@ -11,6 +12,18 @@ def load_named(path):
         if m and m.group(1) in (".text", ".init"):
             named.setdefault(m.group(3), int(m.group(2), 16))
     return named
+
+
+def load_fixed(symbols):
+    path = os.path.join(os.path.dirname(symbols), "host-addresses.txt")
+    fixed = {}
+    if not os.path.isfile(path):
+        return path, fixed
+    for line in open(path, encoding="utf-8"):
+        parts = line.split("#")[0].split()
+        if len(parts) >= 2:
+            fixed[parts[0]] = int(parts[1], 16)
+    return path, fixed
 
 
 def main():
@@ -27,15 +40,26 @@ def main():
         if name and name not in names:
             names.append(name)
 
+    specs = [spec.split("=", 1) for spec in a.region]
+    loaded = [(game_id, symbols, load_named(symbols), load_fixed(symbols)) for game_id, symbols in specs]
+    for _, _, _, (_, fixed) in loaded:
+        for n in fixed:
+            if n not in names:
+                names.append(n)
+
     regions, missing = [], 0
-    for spec in a.region:
-        game_id, symbols = spec.split("=", 1)
-        named = load_named(symbols)
-        values = [named.get(n, 0) for n in names]
+    for game_id, symbols, named, (fixed_path, fixed) in loaded:
+        values = []
         for n in names:
-            if n not in named:
-                print(f"{game_id}: {n} is not in {symbols}", file=sys.stderr)
+            if n in named and n in fixed:
+                print(f"{game_id}: {n} is in both {symbols} and {fixed_path}", file=sys.stderr)
                 missing += 1
+            v = named.get(n, fixed.get(n))
+            if v is None:
+                print(f"{game_id}: {n} is in neither {symbols} nor {fixed_path}", file=sys.stderr)
+                missing += 1
+                v = 0
+            values.append(v)
         regions.append((game_id, values))
 
     with open(a.out_h, "w", encoding="utf-8", newline="\n") as f:
@@ -46,7 +70,14 @@ def main():
             f.write(f"    MGS_G_{n},\n")
         f.write("    MGS_G_COUNT\n};\n\n"
                 "extern const uint32_t* mgs_guest_addr;\n"
-                "#define MGS_GUEST(name) (mgs_guest_addr[MGS_G_##name])\n\n"
+                "#define MGS_GUEST(name) (mgs_guest_addr[MGS_G_##name])\n"
+                "#define MGS_GUEST_FOR(region, name) MGS_GUEST_FOR_(region, name)\n"
+                "#define MGS_GUEST_FOR_(region, name) MGS_GUEST_##region##_##name\n\n")
+        for game_id, values in regions:
+            for n, v in zip(names, values):
+                f.write(f"#define MGS_GUEST_{game_id}_{n} 0x{v:08X}u\n")
+            f.write("\n")
+        f.write(
                 "int mgs_guest_select(const char* game_id);\n"
                 "const char* mgs_guest_region(void);\n"
                 "const char* mgs_guest_name(unsigned i);\n\n#endif\n")

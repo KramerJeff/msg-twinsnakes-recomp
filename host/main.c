@@ -267,9 +267,9 @@ static void card_watch(void)
     int32_t  result;
 
     if (!s_display_mem) return;
-    attached = guest_read32(s_display_mem, 0x80208E00u);
-    result   = (int32_t)guest_read32(s_display_mem, 0x80208E04u);
-    step     = guest_read32(s_display_mem, 0x80208E24u);
+    attached = guest_read32(s_display_mem, MGS_GUEST(__CARDBlock));
+    result   = (int32_t)guest_read32(s_display_mem, MGS_GUEST(__CARDBlock) + 0x04u);
+    step     = guest_read32(s_display_mem, MGS_GUEST(__CARDBlock) + 0x24u);
 
     if (attached == last_attached && result == last_result && step == last_step)
         return;
@@ -2220,7 +2220,7 @@ int main(int argc, char** argv)
                             mgs_module_trace_calls4(MGS_GUEST(OSResumeThread), trace_resume);
                         }
                         if (getenv("MGS_TRACE_DSPCB")) {
-                            mgs_module_trace_calls(0x80032924u, trace_dsp_initcb);
+                            mgs_module_trace_calls(MGS_GUEST(__AXDSPInitCallback), trace_dsp_initcb);
                             mgs_module_trace_calls2(MGS_GUEST(__AXDSPDoneCallback), trace_dsp_donecb);
                         }
                         if (getenv("MGS_TRACE_VTXDESC")) {
@@ -2229,8 +2229,8 @@ int main(int argc, char** argv)
                             mgs_module_trace_calls3(MGS_GUEST(GXBeginDisplayList), trace_begin_dl);
                         }
                         if (getenv("MGS_TRACE_ALLOC")) {
-                            mgs_module_trace_calls(0x8004E7BCu, trace_alloc);
-                            mgs_module_trace_calls2(0x8004E830u, trace_free);
+                            mgs_module_trace_calls(MGS_GUEST(tracked_alloc), trace_alloc);
+                            mgs_module_trace_calls2(MGS_GUEST(tracked_free), trace_free);
                             mgs_module_trace_calls3(MGS_GUEST(OSCreateHeap), trace_createheap);
                             mgs_module_trace_calls4(MGS_GUEST(OSSetArenaLo), trace_setarenalo);
                         }
@@ -3670,11 +3670,11 @@ int main(int argc, char** argv)
                                            : "");
                                 printf("__CARDBlock[0]: attached %u  result %d"
                                        "  size %u Mbit  sector %u  mountStep %d\n",
-                                       guest_read32(&rt.mem, 0x80208E00u),
-                                       (int)guest_read32(&rt.mem, 0x80208E04u),
-                                       guest_read16(&rt.mem, 0x80208E08u),
-                                       guest_read32(&rt.mem, 0x80208E0Cu),
-                                       (int)guest_read32(&rt.mem, 0x80208E24u));
+                                       guest_read32(&rt.mem, MGS_GUEST(__CARDBlock)),
+                                       (int)guest_read32(&rt.mem, MGS_GUEST(__CARDBlock) + 0x04u),
+                                       guest_read16(&rt.mem, MGS_GUEST(__CARDBlock) + 0x08u),
+                                       guest_read32(&rt.mem, MGS_GUEST(__CARDBlock) + 0x0Cu),
+                                       (int)guest_read32(&rt.mem, MGS_GUEST(__CARDBlock) + 0x24u));
                                 printf("EXI probe globals: 0x800030C0 = "
                                        "%08X %08X   card-disable flag "
                                        "0x800030E3 = %02X (%s)\n",

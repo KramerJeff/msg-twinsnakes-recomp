@@ -35,13 +35,14 @@
 
 #include "module.h"
 #include "../runtime/memory/guest.h"
+#include "../runtime/os/guest_addrs.h"
 #include "../runtime/platform/sdl_audio.h"
 
 /* `__AXPB`, the array AX hands to the DSP. Established in F235: the address
  * is the one `__AXServiceVPB` (0x80033330) indexes with `index * 0xF4`, and
  * `dolsdk2004`'s AXVPB.c declares it `AXPB __AXPB[AX_MAX_VOICES]`. A build
  * constant, so it is overridable rather than compiled in as an assumption. */
-#define AXPB_DEFAULT_BASE  0x801F5E00u
+#define AXPB_DEFAULT_BASE  MGS_GUEST(__AXPB)
 #define AXPB_STRIDE        0xF4u
 #define AXPB_COUNT         64u
 
@@ -225,7 +226,7 @@ static uint32_t rd16(void* cpu, uint32_t at)
  * Without it our mix ran 3 dB over Dolphin's on average and 6-10 dB over
  * in the loud passages - exactly where a compressor acts - measured on the
  * same no-input boot (F375). */
-#define AX_COMP_TABLE      0x801E19C0u
+#define AX_COMP_TABLE      MGS_GUEST(__AXCompressorTable)
 #define AX_COMP_THRESHOLD  0x8000
 #define AX_COMP_RELEASE    10u
 #define AX_COMP_ATTACKS    11u
@@ -243,7 +244,7 @@ static int ax_compressor_ready(void* cpu)
         for (k = 0; ready && k < 6u; ++k)
             if (rd16(cpu, AX_COMP_TABLE + 2u * k) != head[k]) ready = 0;
         fprintf(stderr, "[ax] %s\n", ready
-                ? "AX compressor: the game's table at 0x801E19C0"
+                ? "AX compressor: the game's table"
                 : "AX compressor unavailable; using the limiter");
     }
     return ready;
@@ -675,10 +676,10 @@ void mgs_ax_dsp_frame(void* cpu)
                 for (q = 0x44u; q < 0x52u; q += 2u)
                     fprintf(stderr, " %04X", rd16(cpu, pb + q));
                 fprintf(stderr, " | auxcb A %08X B %08X",
-                        (rd16(cpu, 0x8027DE98u) << 16) | rd16(cpu, 0x8027DE9Au),
-                        (rd16(cpu, 0x8027DE9Cu) << 16) | rd16(cpu, 0x8027DE9Eu));
+                        (rd16(cpu, MGS_GUEST(__AXCallbackAuxA)) << 16) | rd16(cpu, MGS_GUEST(__AXCallbackAuxA) + 2u),
+                        (rd16(cpu, MGS_GUEST(__AXCallbackAuxB)) << 16) | rd16(cpu, MGS_GUEST(__AXCallbackAuxB) + 2u));
                 fprintf(stderr, " | clmode %08X",
-                        (rd16(cpu, 0x8027DEE0u) << 16) | rd16(cpu, 0x8027DEE2u));
+                        (rd16(cpu, MGS_GUEST(__AXClMode)) << 16) | rd16(cpu, MGS_GUEST(__AXClMode) + 2u));
                 fprintf(stderr, " | hdr");
                 for (q = 0x08u; q < 0x12u; q += 2u)
                     fprintf(stderr, " %04X", rd16(cpu, pb + q));

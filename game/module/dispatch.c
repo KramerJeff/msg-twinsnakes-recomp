@@ -15,6 +15,7 @@
  * hot path stays a bounds check and a call.
  */
 #include "module_glue.h"
+#include "os/guest_addrs.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,11 +36,11 @@
  * hit returns 1, which tells the caller the call was handled.
  */
 #define MGS_REL_TEXT_BASE 0x7F0080ECu
-#define MGS_REL_TEXT_SIZE 0x00456400u
+#define MGS_REL_TEXT_SIZE MGS_GUEST_FOR(MGS_REGION, rel_text_size)
 
 /* main.dol's .init starts at 0x80003100; .text ends at 0x80062050. */
 #define MGS_DOL_TEXT_BASE 0x80003100u
-#define MGS_DOL_TEXT_END  0x80062050u
+#define MGS_DOL_TEXT_END  MGS_GUEST_FOR(MGS_REGION, dol_text_end)
 
 /* --- finding the overlay at runtime ------------------------------------- */
 /* DolRecomp emits recompiled REL code at a SYNTHETIC base. The game loads the
@@ -55,7 +56,7 @@
  * OSLink's address comes from our own symbol map (mkdd-align, cross-checked
  * against three reference decompilations).
  */
-#define MGS_OSLINK_ADDR   0x80020AD8u
+#define MGS_OSLINK_ADDR   MGS_GUEST_FOR(MGS_REGION, OSLink)
 
 /* OSModuleInfo mirrors the REL header: section count at 0x0C, section table
  * offset at 0x10. Each section entry is 8 bytes - offset then size - and the
@@ -124,8 +125,8 @@ void mgs_dispatch_set_vmem(u8* base) { g_mgs_vmem = base; }
  * MGS_FPU_TRAP=1 takes the real exception instead. */
 #define MGS_OS_CURRENT_CONTEXT 0x000000D4u   /* __OSCurrentContext */
 #define MGS_OS_FPU_CONTEXT     0x000000D8u   /* __OSFPUContext */
-#define MGS_OS_SAVE_FPU        0x8001D7C8u   /* __OSSaveFPUContext, dtk-sig */
-#define MGS_OS_LOAD_FPU        0x8001D6A4u   /* __OSLoadFPUContext, dtk-sig */
+#define MGS_OS_SAVE_FPU        MGS_GUEST_FOR(MGS_REGION, __OSSaveFPUContext)
+#define MGS_OS_LOAD_FPU        MGS_GUEST_FOR(MGS_REGION, __OSLoadFPUContext)
 
 bool __real_ppc_fp_available(CPUState* cpu, u32 cia);
 bool __wrap_ppc_fp_available(CPUState* cpu, u32 cia);

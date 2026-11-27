@@ -29,6 +29,25 @@ static const char* const k_names[] = {
     "__GXSetVCD",
     "GXInitTexObj",
     "GXBeginDisplayList",
+    "OSDisableScheduler",
+    "OSEnableScheduler",
+    "__OSSetInterruptHandler",
+    "VIGetRetraceCount",
+    "__OSSaveFPUContext",
+    "__OSLoadFPUContext",
+    "__CARDBlock",
+    "__AXPB",
+    "__AXCompressorTable",
+    "__AXCallbackAuxA",
+    "__AXCallbackAuxB",
+    "__AXClMode",
+    "__DSP_curr_task",
+    "engine_frame_ring",
+    "__AXDSPInitCallback",
+    "tracked_alloc",
+    "tracked_free",
+    "dol_text_end",
+    "rel_text_size",
 };
 
 static const uint32_t k_addr_GGSPA4[] = {
@@ -56,6 +75,25 @@ static const uint32_t k_addr_GGSPA4[] = {
     0x80041040u,   /* __GXSetVCD */
     0x800439E8u,   /* GXInitTexObj */
     0x80045B84u,   /* GXBeginDisplayList */
+    0x80022FF4u,   /* OSDisableScheduler */
+    0x80023034u,   /* OSEnableScheduler */
+    0x8001FD18u,   /* __OSSetInterruptHandler */
+    0x8002BF34u,   /* VIGetRetraceCount */
+    0x8001D7C8u,   /* __OSSaveFPUContext */
+    0x8001D6A4u,   /* __OSLoadFPUContext */
+    0x80208E00u,   /* __CARDBlock */
+    0x801F5E00u,   /* __AXPB */
+    0x801E19C0u,   /* __AXCompressorTable */
+    0x8027DE98u,   /* __AXCallbackAuxA */
+    0x8027DE9Cu,   /* __AXCallbackAuxB */
+    0x8027DEE0u,   /* __AXClMode */
+    0x8027DF94u,   /* __DSP_curr_task */
+    0x8020B918u,   /* engine_frame_ring */
+    0x80032924u,   /* __AXDSPInitCallback */
+    0x8004E7BCu,   /* tracked_alloc */
+    0x8004E830u,   /* tracked_free */
+    0x80062050u,   /* dol_text_end */
+    0x00456400u,   /* rel_text_size */
 };
 
 static const uint32_t k_addr_GGSEA4[] = {
@@ -83,6 +121,25 @@ static const uint32_t k_addr_GGSEA4[] = {
     0x800419F4u,   /* __GXSetVCD */
     0x8004439Cu,   /* GXInitTexObj */
     0x80046538u,   /* GXBeginDisplayList */
+    0x800239A8u,   /* OSDisableScheduler */
+    0x800239E8u,   /* OSEnableScheduler */
+    0x800206CCu,   /* __OSSetInterruptHandler */
+    0x8002C8E8u,   /* VIGetRetraceCount */
+    0x8001E17Cu,   /* __OSSaveFPUContext */
+    0x8001E058u,   /* __OSLoadFPUContext */
+    0x8020AD00u,   /* __CARDBlock */
+    0x801F7D00u,   /* __AXPB */
+    0x801E1C80u,   /* __AXCompressorTable */
+    0x8027E2D8u,   /* __AXCallbackAuxA */
+    0x8027E2DCu,   /* __AXCallbackAuxB */
+    0x8027E320u,   /* __AXClMode */
+    0x8027E3D4u,   /* __DSP_curr_task */
+    0x8020BD48u,   /* engine_frame_ring */
+    0x800332D8u,   /* __AXDSPInitCallback */
+    0x8004DD4Cu,   /* tracked_alloc */
+    0x8004DDC0u,   /* tracked_free */
+    0x80062240u,   /* dol_text_end */
+    0x00454958u,   /* rel_text_size */
 };
 
 static const struct { const char* id; const uint32_t* addr; } k_regions[] = {

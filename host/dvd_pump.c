@@ -27,14 +27,15 @@
 #include "module.h"
 #include "os/os_runtime.h"
 #include "dvd/dvd.h"
+#include "os/guest_addrs.h"
 
 #include <stdio.h>
 #include <string.h>
 
 /* Guest addresses from config/symbols/GGSPA4/main.dol.symbols.txt. These are the
  * scheduler's public brackets, not internals. */
-#define GUEST_OSDisableScheduler 0x80022FF4u
-#define GUEST_OSEnableScheduler  0x80023034u
+#define GUEST_OSDisableScheduler MGS_GUEST(OSDisableScheduler)
+#define GUEST_OSEnableScheduler  MGS_GUEST(OSEnableScheduler)
 
 #define MSR_EE 0x8000u
 

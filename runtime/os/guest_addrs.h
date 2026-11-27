@@ -29,11 +29,120 @@ enum {
     MGS_G___GXSetVCD,
     MGS_G_GXInitTexObj,
     MGS_G_GXBeginDisplayList,
+    MGS_G_OSDisableScheduler,
+    MGS_G_OSEnableScheduler,
+    MGS_G___OSSetInterruptHandler,
+    MGS_G_VIGetRetraceCount,
+    MGS_G___OSSaveFPUContext,
+    MGS_G___OSLoadFPUContext,
+    MGS_G___CARDBlock,
+    MGS_G___AXPB,
+    MGS_G___AXCompressorTable,
+    MGS_G___AXCallbackAuxA,
+    MGS_G___AXCallbackAuxB,
+    MGS_G___AXClMode,
+    MGS_G___DSP_curr_task,
+    MGS_G_engine_frame_ring,
+    MGS_G___AXDSPInitCallback,
+    MGS_G_tracked_alloc,
+    MGS_G_tracked_free,
+    MGS_G_dol_text_end,
+    MGS_G_rel_text_size,
     MGS_G_COUNT
 };
 
 extern const uint32_t* mgs_guest_addr;
 #define MGS_GUEST(name) (mgs_guest_addr[MGS_G_##name])
+#define MGS_GUEST_FOR(region, name) MGS_GUEST_FOR_(region, name)
+#define MGS_GUEST_FOR_(region, name) MGS_GUEST_##region##_##name
+
+#define MGS_GUEST_GGSPA4_memset 0x800050B4u
+#define MGS_GUEST_GGSPA4___fill_mem 0x800050E4u
+#define MGS_GUEST_GGSPA4_memcpy 0x8000519Cu
+#define MGS_GUEST_GGSPA4_OSCreateHeap 0x8001CC08u
+#define MGS_GUEST_GGSPA4_OSSetArenaLo 0x8001CD90u
+#define MGS_GUEST_GGSPA4_OSDisableInterrupts 0x8001FCCCu
+#define MGS_GUEST_GGSPA4_OSRestoreInterrupts 0x8001FCF4u
+#define MGS_GUEST_GGSPA4___OSDispatchInterrupt 0x800201A4u
+#define MGS_GUEST_GGSPA4_OSLink 0x80020AD8u
+#define MGS_GUEST_GGSPA4_OSSendMessage 0x80020B74u
+#define MGS_GUEST_GGSPA4_OSReceiveMessage 0x80020C3Cu
+#define MGS_GUEST_GGSPA4_OSLockMutex 0x80021028u
+#define MGS_GUEST_GGSPA4_OSUnlockMutex 0x80021104u
+#define MGS_GUEST_GGSPA4_OSWaitSemaphore 0x80022B54u
+#define MGS_GUEST_GGSPA4_OSSignalSemaphore 0x80022BC4u
+#define MGS_GUEST_GGSPA4_OSResumeThread 0x80023A44u
+#define MGS_GUEST_GGSPA4_OSSuspendThread 0x80023CCCu
+#define MGS_GUEST_GGSPA4_OSSleepThread 0x80023E3Cu
+#define MGS_GUEST_GGSPA4_OSWakeupThread 0x80023F28u
+#define MGS_GUEST_GGSPA4___AXDSPDoneCallback 0x80032988u
+#define MGS_GUEST_GGSPA4_GXSetVtxDesc 0x80040B4Cu
+#define MGS_GUEST_GGSPA4___GXSetVCD 0x80041040u
+#define MGS_GUEST_GGSPA4_GXInitTexObj 0x800439E8u
+#define MGS_GUEST_GGSPA4_GXBeginDisplayList 0x80045B84u
+#define MGS_GUEST_GGSPA4_OSDisableScheduler 0x80022FF4u
+#define MGS_GUEST_GGSPA4_OSEnableScheduler 0x80023034u
+#define MGS_GUEST_GGSPA4___OSSetInterruptHandler 0x8001FD18u
+#define MGS_GUEST_GGSPA4_VIGetRetraceCount 0x8002BF34u
+#define MGS_GUEST_GGSPA4___OSSaveFPUContext 0x8001D7C8u
+#define MGS_GUEST_GGSPA4___OSLoadFPUContext 0x8001D6A4u
+#define MGS_GUEST_GGSPA4___CARDBlock 0x80208E00u
+#define MGS_GUEST_GGSPA4___AXPB 0x801F5E00u
+#define MGS_GUEST_GGSPA4___AXCompressorTable 0x801E19C0u
+#define MGS_GUEST_GGSPA4___AXCallbackAuxA 0x8027DE98u
+#define MGS_GUEST_GGSPA4___AXCallbackAuxB 0x8027DE9Cu
+#define MGS_GUEST_GGSPA4___AXClMode 0x8027DEE0u
+#define MGS_GUEST_GGSPA4___DSP_curr_task 0x8027DF94u
+#define MGS_GUEST_GGSPA4_engine_frame_ring 0x8020B918u
+#define MGS_GUEST_GGSPA4___AXDSPInitCallback 0x80032924u
+#define MGS_GUEST_GGSPA4_tracked_alloc 0x8004E7BCu
+#define MGS_GUEST_GGSPA4_tracked_free 0x8004E830u
+#define MGS_GUEST_GGSPA4_dol_text_end 0x80062050u
+#define MGS_GUEST_GGSPA4_rel_text_size 0x00456400u
+
+#define MGS_GUEST_GGSEA4_memset 0x800050B4u
+#define MGS_GUEST_GGSEA4___fill_mem 0x800050E4u
+#define MGS_GUEST_GGSEA4_memcpy 0x8000519Cu
+#define MGS_GUEST_GGSEA4_OSCreateHeap 0x8001D5BCu
+#define MGS_GUEST_GGSEA4_OSSetArenaLo 0x8001D744u
+#define MGS_GUEST_GGSEA4_OSDisableInterrupts 0x80020680u
+#define MGS_GUEST_GGSEA4_OSRestoreInterrupts 0x800206A8u
+#define MGS_GUEST_GGSEA4___OSDispatchInterrupt 0x80020B58u
+#define MGS_GUEST_GGSEA4_OSLink 0x8002148Cu
+#define MGS_GUEST_GGSEA4_OSSendMessage 0x80021528u
+#define MGS_GUEST_GGSEA4_OSReceiveMessage 0x800215F0u
+#define MGS_GUEST_GGSEA4_OSLockMutex 0x800219DCu
+#define MGS_GUEST_GGSEA4_OSUnlockMutex 0x80021AB8u
+#define MGS_GUEST_GGSEA4_OSWaitSemaphore 0x80023508u
+#define MGS_GUEST_GGSEA4_OSSignalSemaphore 0x80023578u
+#define MGS_GUEST_GGSEA4_OSResumeThread 0x800243F8u
+#define MGS_GUEST_GGSEA4_OSSuspendThread 0x80024680u
+#define MGS_GUEST_GGSEA4_OSSleepThread 0x800247F0u
+#define MGS_GUEST_GGSEA4_OSWakeupThread 0x800248DCu
+#define MGS_GUEST_GGSEA4___AXDSPDoneCallback 0x8003333Cu
+#define MGS_GUEST_GGSEA4_GXSetVtxDesc 0x80041500u
+#define MGS_GUEST_GGSEA4___GXSetVCD 0x800419F4u
+#define MGS_GUEST_GGSEA4_GXInitTexObj 0x8004439Cu
+#define MGS_GUEST_GGSEA4_GXBeginDisplayList 0x80046538u
+#define MGS_GUEST_GGSEA4_OSDisableScheduler 0x800239A8u
+#define MGS_GUEST_GGSEA4_OSEnableScheduler 0x800239E8u
+#define MGS_GUEST_GGSEA4___OSSetInterruptHandler 0x800206CCu
+#define MGS_GUEST_GGSEA4_VIGetRetraceCount 0x8002C8E8u
+#define MGS_GUEST_GGSEA4___OSSaveFPUContext 0x8001E17Cu
+#define MGS_GUEST_GGSEA4___OSLoadFPUContext 0x8001E058u
+#define MGS_GUEST_GGSEA4___CARDBlock 0x8020AD00u
+#define MGS_GUEST_GGSEA4___AXPB 0x801F7D00u
+#define MGS_GUEST_GGSEA4___AXCompressorTable 0x801E1C80u
+#define MGS_GUEST_GGSEA4___AXCallbackAuxA 0x8027E2D8u
+#define MGS_GUEST_GGSEA4___AXCallbackAuxB 0x8027E2DCu
+#define MGS_GUEST_GGSEA4___AXClMode 0x8027E320u
+#define MGS_GUEST_GGSEA4___DSP_curr_task 0x8027E3D4u
+#define MGS_GUEST_GGSEA4_engine_frame_ring 0x8020BD48u
+#define MGS_GUEST_GGSEA4___AXDSPInitCallback 0x800332D8u
+#define MGS_GUEST_GGSEA4_tracked_alloc 0x8004DD4Cu
+#define MGS_GUEST_GGSEA4_tracked_free 0x8004DDC0u
+#define MGS_GUEST_GGSEA4_dol_text_end 0x80062240u
+#define MGS_GUEST_GGSEA4_rel_text_size 0x00454958u
 
 int mgs_guest_select(const char* game_id);
 const char* mgs_guest_region(void);

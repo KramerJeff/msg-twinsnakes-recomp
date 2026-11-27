@@ -138,7 +138,9 @@ endif()
 
 add_library(mgs_dispatch OBJECT dispatch.c)
 target_include_directories(mgs_dispatch PRIVATE
-  "${GXRUNTIME_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}")
+  "${GXRUNTIME_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../../runtime")
+target_compile_definitions(mgs_dispatch PRIVATE MGS_REGION=${GAME_ID})
 set_target_properties(mgs_dispatch PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # --- the loadable module ----------------------------------------------------

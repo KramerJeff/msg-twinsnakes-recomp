@@ -189,10 +189,12 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
 6. ~~Look up the named function addresses per region.~~ Done for all 24
    used in code (F392). Next: the unnamed, data and engine addresses, one at
    a time.
-7. The US module builds and boots with `MGS_ALLOW_UNFINISHED_REGION=1`, then
-   stops on a PAL address F392 missed (F393). Next: convert the 7 named
-   functions and `MGS_DOL_TEXT_END` F393 lists, boot again, and read the
-   engine's `.bss` address from the `[link]` line.
+7. ~~The US module builds and boots with `MGS_ALLOW_UNFINISHED_REGION=1`,
+   then stops on a PAL address F392 missed (F393).~~ Done (F394): every
+   address F393 listed is per region, and the US build runs 90 s headless
+   with 0 fallbacks. The engine's `.bss` is at 0x8054A180 in both regions.
+8. Next: look at the US build in a real window (Jeff), find why audio does
+   not start, and find the engine addresses in the US `mgso.rel` by content.
 
 The 2026-09-25 open problems below still stand, and need a working US build
 before this fork can test them.
@@ -16621,3 +16623,66 @@ in code:
 
 The module (`game/module`) does not link `runtime/os/guest_addrs.c`, so its
 four need another route than `MGS_GUEST()`.
+
+### F394 — every host address F393 listed is now per region; the US build runs 90 s
+
+**Where the values come from.** The 6 named functions F393 listed went into
+`config/host-functions.txt`. The data, unnamed code and layout values have
+no entry in a symbol map, so each region gained
+`config/symbols/<GAMEID>/host-addresses.txt`: one `name value origin` line
+each, the same 13 names in every region. `tools/gen-guest-addrs.py` reads
+it beside the region's map, fails if a name is in neither or in both, and
+now also writes compile-time constants, `MGS_GUEST_FOR(GGSEA4, OSLink)`,
+for code that cannot read the run-time table. The module's `dispatch.c`
+uses them, with `MGS_REGION` set from `-DGAME_ID`. 43 names per region.
+
+**PAL values** are the literals they replace, unchanged. **US values were
+measured** in the US code (`dtk dol split` disassembly), each from the code
+that uses it:
+
+| name | PAL | US | how |
+|---|---|---|---|
+| `__CARDBlock` | 0x80208E00 | 0x8020AD00 | `__CARDGetControlBlock`'s one data reference |
+| `__AXPB` | 0x801F5E00 | 0x801F7D00 | `__AXServiceVPB`'s array |
+| `__AXCompressorTable` | 0x801E19C0 | 0x801E1C80 | the `0x12, 0x8000, 0x000A, table` command list entry |
+| `__AXCallbackAuxA`/`B`, `__AXClMode` | 0x8027DE98/9C, DEE0 | 0x8027E2D8/DC, E320 | `__AXProcessAux`; .sbss moved +0x440 |
+| `__DSP_curr_task` | 0x8027DF94 | 0x8027E3D4 | 32 uses beside the DSP mailbox code, +0x440 |
+| `engine_frame_ring` | 0x8020B918 | 0x8020BD48 | the 4 functions of F112/F115, same +0x40/+0x16F8 fields |
+| `__AXDSPInitCallback` | 0x80032924 | 0x800332D8 | the callback `__AXOutInitDSP` installs |
+| `tracked_alloc`/`free` | 0x8004E7BC/E830 | 0x8004DD4C/DDC0 | `DEMOReInit`'s shift, same 0x74 size |
+| `dol_text_end` | 0x80062050 | 0x80062240 | main.dol header |
+| `rel_text_size` | 0x00456400 | 0x00454958 | REL section 1 |
+
+`.bss` does not move by one offset: `__CARDBlock` and `__AXPB` moved
++0x1F00, the frame ring +0x430. Each value above was read from its own
+users, not from a shift.
+
+`test_guest_addrs` checks every name in both regions against the map or
+`host-addresses.txt`, plus the compile-time constants. The literals were
+written first as failing checks. ctest 27/27.
+
+**Result.** The US module (only `dispatch.c` rebuilt, 36 s), headless,
+`MGS_NO_GPU=1`, 90 s: the run ends on the time limit. 0 instructions reach
+the fallback, 6,608 FPU switches in place, 960 frames, `stage.dat` read 168
+times and two sound banks loaded. `__CARDBlock[0]` now reads `result -3`
+(no card) where it read 0 from PAL's address. What is on screen is not
+known: headless, and nobody has looked.
+
+**The engine's `.bss`.** The host printed `OSLink not observed`: its OSLink
+watch compares the pc at dispatch boundaries, and nothing was seen there in
+this run. So neither the `[link]` line nor the host's `.bss` rewrite ran.
+Read instead from the linked module at exit (`MGS_DUMP_ADDR`): the section
+table entry for `.bss` (0x7F00807C) holds **0x8054A180**, size 0x68110.
+The US game allocates `.bss` where PAL's does, which is the `--rel-bss`
+the US engine was generated with. `MGS_OVERLAY_BSS_ADDR` stays one value.
+Whether PAL's native build sees OSLink is not known here.
+
+**Not done.**
+
+- Engine addresses are still PAL's: `0x4B6678 - 0x24AD8` (the heap table,
+  `main.c`), the `MGS_TRACE_HUFT`/`MGS_TRACE_LOOP` hooks, and F392's 19.
+  The engine changed between regions (F388), so each needs finding by
+  content.
+- Audio: 2 mails to the DSP, AI stopped, 3 samples in 90 s. Not compared
+  with a PAL run; unexplained.
+- US stays marked not ready.

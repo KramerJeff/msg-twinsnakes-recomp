@@ -22,3 +22,9 @@ GXSetVtxDesc
 __GXSetVCD
 GXInitTexObj
 GXBeginDisplayList
+OSDisableScheduler
+OSEnableScheduler
+__OSSetInterruptHandler
+VIGetRetraceCount
+__OSSaveFPUContext
+__OSLoadFPUContext

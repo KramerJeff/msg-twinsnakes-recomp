@@ -1,0 +1,17 @@
+# Host addresses for GGSPA4 (PAL) that are not functions in main.dol.symbols.txt:
+# data, unnamed code and layout values. One "name value origin" per line.
+# Read by tools/gen-guest-addrs.py; every region must list the same names.
+# The PAL values are the literals the host used before they moved here (F394).
+__CARDBlock          0x80208E00  main.dol.symbols.txt .bss, own+sdk2004
+__AXPB               0x801F5E00  main.dol.symbols.txt .bss, F235
+__AXCompressorTable  0x801E19C0  F375
+__AXCallbackAuxA     0x8027DE98  ax_dsp.c [pbmix] diagnostic, name from dolsdk2004
+__AXCallbackAuxB     0x8027DE9C  ax_dsp.c [pbmix] diagnostic, name from dolsdk2004
+__AXClMode           0x8027DEE0  ax_dsp.c [pbmix] diagnostic, name from dolsdk2004
+__DSP_curr_task      0x8027DF94  interrupt.c, name from dolsdk2004
+engine_frame_ring    0x8020B918  F112, F115
+__AXDSPInitCallback  0x80032924  the 0xC bytes between __AXOutAiCallback and __AXDSPResumeCallback
+tracked_alloc        0x8004E7BC  fn_8004E7BC, the game's tracking allocator
+tracked_free         0x8004E830  fn_8004E830, its free
+dol_text_end         0x80062050  main.dol header, end of the last text section
+rel_text_size        0x00456400  mgso_pal.rel section 1 size, dtk rel info

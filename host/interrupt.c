@@ -20,6 +20,7 @@
  */
 #include "module.h"
 #include "platform/mmio.h"
+#include "os/guest_addrs.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -354,7 +355,7 @@ int mgs_interrupt_aid(const MgsModule* mod, void* cpu)
 /* `__DSP_curr_task` in main.dol: the SDK's current DSP task, or null when
  * there is none. Read before posting a task mail, because the handler
  * dereferences it without checking (see below). */
-#define GUEST_DSP_CURR_TASK 0x8027DF94u
+#define GUEST_DSP_CURR_TASK MGS_GUEST(__DSP_curr_task)
 
 int mgs_interrupt_dsp_task(const MgsModule* mod, void* cpu);
 int mgs_interrupt_dsp_task(const MgsModule* mod, void* cpu)
@@ -642,7 +643,7 @@ int mgs_interrupt_dsp_task(const MgsModule* mod, void* cpu)
  * The addresses are the engine's and were established in F112/F115. They are
  * a diagnostic, not an interface: nothing here changes guest state.
  */
-#define ENGINE_FRAME_BASE   0x8020B918u
+#define ENGINE_FRAME_BASE   MGS_GUEST(engine_frame_ring)
 #define ENGINE_RING_PRODUCER  (ENGINE_FRAME_BASE + 0x16F0u)
 #define ENGINE_RING_CONSUMER  (ENGINE_FRAME_BASE + 0x16F8u)
 #define ENGINE_SLOT_STRIDE  0x18u

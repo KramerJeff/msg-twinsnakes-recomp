@@ -1,0 +1,17 @@
+# Host addresses for GGSEA4 (US) that are not functions in main.dol.symbols.txt:
+# data, unnamed code and layout values. One "name value origin" per line.
+# Read by tools/gen-guest-addrs.py; every region must list the same names.
+# Each value was measured in the US code that uses it (F394).
+__CARDBlock          0x8020AD00  __CARDGetControlBlock's only data reference
+__AXPB               0x801F7D00  __AXServiceVPB's array reference
+__AXCompressorTable  0x801E1C80  the table in the 0x12, 0x8000, 0x000A command list entry
+__AXCallbackAuxA     0x8027E2D8  __AXProcessAux, PAL + 0x440 like the rest of .sbss
+__AXCallbackAuxB     0x8027E2DC  __AXProcessAux, PAL + 0x440
+__AXClMode           0x8027E320  __AXProcessAux, PAL + 0x440
+__DSP_curr_task      0x8027E3D4  32 uses beside the DSP mailbox code, PAL + 0x440
+engine_frame_ring    0x8020BD48  frame_submit_and_wait, frame_slot_retire, frame_draw_done_callback, gp_poll_once
+__AXDSPInitCallback  0x800332D8  the callback __AXOutInitDSP installs, before __AXDSPResumeCallback
+tracked_alloc        0x8004DD4C  DEMOReInit's PAL-to-US shift, same 0x74 size
+tracked_free         0x8004DDC0  DEMOReInit's PAL-to-US shift
+dol_text_end         0x80062240  main.dol header, end of the last text section
+rel_text_size        0x00454958  mgso.rel section 1 size, REL header
