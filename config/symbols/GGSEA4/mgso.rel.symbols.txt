@@ -1,0 +1,28 @@
+# mgso.rel symbols — GGSEA4 (US), the engine overlay, SHA-1 239b8426c412b7c58490ccc6e4b7c0c6d78a0340
+#
+# GENERATED, do not edit by hand. Transferred from
+# config/symbols/GGSPA4/mgso_pal.rel.symbols.txt by tools/transfer-symbols.py
+# (HANDOFF F388, F389), by the same address, size and run rule as main.dol.
+# The engine changed between regions, so only the functions that line up in
+# runs are here; the rest of the PAL names are not yet placed.
+#
+# Format: <section> <offset> <size> <name> <origin>
+#
+# OFFSETS ARE INTO THE REL's .text, as in the PAL map. ORIGIN is the
+# provenance of the NAME, carried over from the PAL map.
+
+.text 0x001FB4 0x4C gcn_worker_take_request own
+.text 0x002000 0x0C gcn_worker_set_status own
+.text 0x002070 0x130 gcn_stream_read_done own
+.text 0x0021A0 0x0F8 gcn_stream_issue_read own
+.text 0x002554 0x84 gcn_worker_loop own
+.text 0x0F634C 0x19C gcn_pool_read_done own
+.text 0x0F65C0 0x018 gcn_pool_used_bytes own
+.text 0x0F65E4 0x0D8 gcn_pool_refill own
+.text 0x0F675C 0x12C gcn_pool_pump own
+.text 0x0F6888 0x034 gcn_pool_find_free own
+.text 0x0F68BC 0x054 gcn_pool_create own
+.text 0x0F691C 0x05C gcn_pool_pump_locked own
+.text 0x0F6978 0x11C gcn_pool_acquire own
+.text 0x0F6A94 0x054 gcn_pool_clear_entry_flag own
+.text 0x0F6AE8 0x050 gcn_pool_free own

@@ -1,0 +1,47 @@
+[paths]
+disc1 = "discs/GGSEA4/disc1"
+disc2 = "discs/GGSEA4/disc2"
+
+[game]
+id          = "GGSEA4"
+name        = "Metal Gear Solid: The Twin Snakes"
+region      = "NTSC-U"
+revision    = 0
+developer   = "Silicon Knights"
+publisher   = "Konami"
+year        = 2004
+discs       = 2
+
+[sdk]
+version     = "0x2301"
+newest_component_build = "2003-08-06"
+compiler    = "Metrowerks CodeWarrior"
+
+[executables]
+[executables.main_dol]
+path        = "sys/main.dol"
+size        = 1988704
+sha1        = "4864afb5eacc8dd11ad98dbf14f79053767d7a6d"
+md5         = "aafc154d4add583802df9e6432a2be27"
+
+[executables.rel]
+path        = "files/shared/mgso.rel"
+size        = 5729024
+sha1        = "239b8426c412b7c58490ccc6e4b7c0c6d78a0340"
+
+[executables.apploader]
+path        = "sys/apploader.img"
+size        = 119332
+sha1        = "1e30e91a7412677ff82f99cc437898ac811a3cb6"
+
+[discs.1]
+disc_number = 0
+[discs.2]
+disc_number = 1
+
+[audio]
+stream_codec = "ogg-vorbis"
+
+[source]
+container   = "rvz"
+verified_against_redump = false

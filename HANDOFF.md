@@ -177,9 +177,9 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
 
 **Next, for US:**
 
-1. Write `config/symbols/GGSEA4/main.dol.symbols.txt` from the alignment,
-   and commit `config/GGSEA4.toml` with it (kept in `build/phase0-GGSEA4/`
-   until then).
+1. ~~Write `config/symbols/GGSEA4/main.dol.symbols.txt` from the alignment,
+   and commit `config/GGSEA4.toml` with it.~~ Done (F389): 1,031 functions,
+   and 15 engine functions.
 2. Align the data sections too, and check the 23 low-memory addresses.
 3. Name the engine's functions in `mgso.rel` by content (diagnostic strings,
    call graph), not by size.
@@ -16434,3 +16434,26 @@ need a content check, such as the diagnostic strings that named them on PAL.
 plus 19 distinct engine addresses (`0x7E`/`0x7Fxxxxxx`) that need the engine
 map. Result: main.dol transfers mechanically; the engine and about 60
 addresses need work one at a time.
+
+### F389 — the US symbol maps, generated from the PAL ones
+
+`tools/transfer-symbols.py` (tested by `transfer_symbols`) reads a PAL map,
+runs F388's alignment one section at a time, and writes each function found
+with its new address and the PAL size, name and origin unchanged. A function
+not found is reported and left out, never guessed.
+
+    config/symbols/GGSEA4/main.dol.symbols.txt   1,031 functions (.init, .text)
+    config/symbols/GGSEA4/mgso.rel.symbols.txt      15 engine functions
+
+Not found in main.dol: `printf` and the two `.init` data tables. Not
+attempted: 210 entries, which are data symbols (`.bss`, `.data`, `.sdata` and
+the rest) and labels without a size; data is not aligned yet. Not found in
+the engine: 29 of 44, among them `sqrtf`, the zlib `inflate` group, the
+`gcn_task_*`, `mpeg_movie_*` and `gcn_demo_*` groups and `NewFallingFloor`.
+Both maps carry a generated header naming their source; regenerate them
+rather than editing them. `config/GGSEA4.toml` is now committed, and
+`region_layout` passes for both regions.
+
+Not yet region-aware: `host/symbols.c` still loads `mgso_pal.rel.symbols.txt`,
+the host's default symbol folder and every tool default still name GGSPA4,
+and the progress figures (rule 14) count PAL only.

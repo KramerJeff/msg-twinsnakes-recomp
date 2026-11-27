@@ -201,7 +201,10 @@ run it.
 - [x] **Measure how much of the US code lines up with the PAL map** (F388):
       main.dol 1,020 of 1,021 real functions; the engine 15 of 44 named, and
       changed between regions.
-- [ ] US symbol maps in `config/symbols/GGSEA4/`.
+- [ ] **US symbol maps in `config/symbols/GGSEA4/`** — partly (F389):
+      1,031 main.dol functions and 15 engine functions transferred,
+      `config/GGSEA4.toml` committed. Not yet: data symbols (210), the other
+      29 named engine functions, `printf`.
 - [ ] Hard-coded PAL addresses moved into a per-region table.
 - [ ] Game module built and booted from the US discs.
 

@@ -98,6 +98,9 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME align_regions
            COMMAND ${Python3_EXECUTABLE}
                    ${CMAKE_CURRENT_SOURCE_DIR}/test_align_regions.py)
+  add_test(NAME transfer_symbols
+           COMMAND ${Python3_EXECUTABLE}
+                   ${CMAKE_CURRENT_SOURCE_DIR}/test_transfer_symbols.py)
 endif()
 
 add_executable(test_ai_dma test_ai_dma.c)
