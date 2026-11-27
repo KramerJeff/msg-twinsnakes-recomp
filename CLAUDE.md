@@ -27,7 +27,7 @@ The documents are large. Do not load them whole.
 4. **The findings (`HANDOFF.md` from `## Findings`, F1-F386)**: search them,
    do not read them. Use `grep -n "### F<n> "` for a number, and grep a
    symbol, address or env var to find what is already known about it. New
-   findings continue from **F391**.
+   findings continue from **F392**.
 
 Where the documents disagree, the README's top-line status ("phase 0, not
 playable") is stale. MILESTONES and HANDOFF are current: phase 2, with phase 3

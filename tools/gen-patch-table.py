@@ -77,11 +77,11 @@ static void build_slots(void)
 {
     uint32_t i, hi;
 
-    s_lo = k_patches[0].address;
-    hi   = k_patches[0].address;
-    for (i = 1u; i < MGS_PATCH_COUNT; ++i) {
-        if (k_patches[i].address < s_lo) s_lo = k_patches[i].address;
-        if (k_patches[i].address > hi)   hi   = k_patches[i].address;
+    s_lo = s_active->table[0].address;
+    hi   = s_active->table[0].address;
+    for (i = 1u; i < s_active->count; ++i) {
+        if (s_active->table[i].address < s_lo) s_lo = s_active->table[i].address;
+        if (s_active->table[i].address > hi)   hi   = s_active->table[i].address;
     }
     s_span = hi - s_lo;
 
@@ -95,13 +95,13 @@ static void build_slots(void)
         s_span = 0xFFFFFFFFu;
     }
 
-    for (i = 0u; i < MGS_PATCH_COUNT; ++i) {
-        uint32_t h = (k_patches[i].address >> 2) & PATCH_MASK;
+    for (i = 0u; i < s_active->count; ++i) {
+        uint32_t h = (s_active->table[i].address >> 2) & PATCH_MASK;
         while (s_slot_addr[h]) h = (h + 1u) & PATCH_MASK;
-        s_slot_addr[h] = k_patches[i].address;
-        s_slot_fn[h]   = k_patches[i].fn;
+        s_slot_addr[h] = s_active->table[i].address;
+        s_slot_fn[h]   = s_active->table[i].fn;
         if (s_span != 0xFFFFFFFFu) {
-            uint32_t b = (k_patches[i].address - s_lo) >> 2;
+            uint32_t b = (s_active->table[i].address - s_lo) >> 2;
             s_present[b >> 3] |= (uint8_t)(1u << (b & 7u));
         }
     }
@@ -137,48 +137,104 @@ MgsSdkFn mgs_patch_lookup(uint32_t address)
 /* FOR THE TEST, which sweeps every address in MEM1 against a linear scan of
  * the table above. The fast path is three layers of index arithmetic and
  * "it still boots" is not evidence that it agrees with the table. */
-uint32_t mgs_patch_count(void) { return MGS_PATCH_COUNT; }
+uint32_t mgs_patch_count(void) { return s_active->count; }
 
 uint32_t mgs_patch_address_at(uint32_t i)
 {
-    return i < MGS_PATCH_COUNT ? k_patches[i].address : 0u;
+    return i < s_active->count ? s_active->table[i].address : 0u;
 }
+
+int mgs_patch_select(const char* game_id)
+{
+    uint32_t i;
+    if (!game_id) return 0;
+    for (i = 0u; i < (uint32_t)(sizeof k_regions / sizeof k_regions[0]); ++i) {
+        if (strcmp(k_regions[i].id, game_id) != 0) continue;
+        s_active = &k_regions[i];
+        memset(s_slot_addr, 0, sizeof s_slot_addr);
+        memset(s_slot_fn, 0, sizeof s_slot_fn);
+        memset(s_present, 0, sizeof s_present);
+        s_slots_built = 0;
+        return 1;
+    }
+    return 0;
+}
+
+const char* mgs_patch_region(void) { return s_active->id; }
 """
+
+def load_named(path):
+    named = {}
+    for line in open(path):
+        m = re.match(r'^(\.\w+) 0x([0-9A-Fa-f]+) \S+ (\S+) (\S+)', line)
+        if m and m.group(1) in ('.text', '.init'):
+            named.setdefault(m.group(3), int(m.group(2), 16))
+    return named
+
+
+UNPATCHED_C = r"""/* MGS_UNPATCH=<addr>[,<addr>...]: run the TRANSLATED code
+ * for these instead of our shim.
+ *
+ * A shim is a claim that the real code cannot run here yet,
+ * and such a claim goes stale: __OSInitAudioSystem was
+ * stubbed because 'the flags it waits for will never be
+ * raised however carefully the registers are modelled', and
+ * a later test drove that whole sequence against the model
+ * with every wait passing. Withdrawing a shim to check
+ * should not need a rebuild, or it will not be done. */
+static int unpatched(uint32_t address)
+{
+    static const char* list;
+    static int looked;
+    const char* p;
+    if (!looked) { looked = 1; list = getenv("MGS_UNPATCH"); }
+    if (!list) return 0;
+    for (p = list; *p; ) {
+        char* end = 0;
+        unsigned long v = strtoul(p, &end, 0);
+        if (end == p) break;
+        if ((uint32_t)v == address) return 1;
+        p = (*end == ',') ? end + 1 : end;
+    }
+    return 0;
+}
+
+"""
+
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--symbols', required=True)
+    ap.add_argument('--region', action='append', required=True, metavar='GAMEID=SYMBOLS',
+                    help='a region and its main.dol symbol map; the first is the default')
     ap.add_argument('--implemented', required=True,
                     help='file listing SDK function names the runtime implements, one per line')
     ap.add_argument('--out-c', required=True)
     ap.add_argument('--out-h', required=True)
     a = ap.parse_args()
 
-    named = {}
-    for line in open(a.symbols):
-        m = re.match(r'^(\.\w+) 0x([0-9A-Fa-f]+) \S+ (\S+) (\S+)', line)
-        # `.init` as well as `.text`. The CodeWarrior runtime's block moves -
-        # memcpy, memset, __fill_mem - are linked into .init, and restricting
-        # this to .text silently dropped them from the table: the name
-        # resolved, the address did not, and they were reported as missing
-        # implementations rather than as a section filter.
-        if m and m.group(1) in ('.text', '.init'):
-            named.setdefault(m.group(3), int(m.group(2), 16))
-
-    want, missing = [], []
+    implemented = []
     for line in open(a.implemented):
         name = line.split('#')[0].strip()
-        if not name:
-            continue
-        if name in named:
-            want.append((named[name], name))
-        else:
-            missing.append(name)
+        if name:
+            implemented.append(name)
 
-    want.sort()
+    regions = []
+    for spec in a.region:
+        game_id, symbols = spec.split('=', 1)
+        named = load_named(symbols)
+        want = sorted((named[n], n) for n in implemented if n in named)
+        missing = [n for n in implemented if n not in named]
+        regions.append((game_id, want, missing))
 
-    lo = min(addr for addr, _ in want) if want else 0
-    span = (max(addr for addr, _ in want) - lo) if want else 0
+    every = [addr for _, want, _ in regions for addr, _ in want]
+    lo = min(every) if every else 0
+    span = (max(every) - lo) if every else 0
+    declared = []
+    for _, want, _ in regions:
+        for _, n in want:
+            if n not in declared:
+                declared.append(n)
+
     with open(a.out_h, 'w') as f:
         f.write("/* Generated by tools/gen-patch-table.py - do not edit. */\n"
                 "#ifndef MGS_PATCH_TABLE_H\n#define MGS_PATCH_TABLE_H\n\n"
@@ -187,6 +243,8 @@ def main():
                 "typedef void (*MgsSdkFn)(CPUState* ctx);\n\n"
                 "/* Returns the native implementation for a guest address, or NULL. */\n"
                 "MgsSdkFn mgs_patch_lookup(uint32_t address);\n\n"
+                "int mgs_patch_select(const char* game_id);\n"
+                "const char* mgs_patch_region(void);\n\n"
                 "/* The raw table, for the test that sweeps every address in\n"
                 " * MEM1 against a linear scan of it. The lookup is three\n"
                 " * layers of index arithmetic and \"it still boots\" is not\n"
@@ -199,7 +257,7 @@ def main():
                 " * million a second - and almost none of them is a patch. */\n"
                 f"#define MGS_PATCH_LO   0x{lo:08X}u\n"
                 f"#define MGS_PATCH_SPAN 0x{span:08X}u\n\n")
-        for _, name in want:
+        for name in declared:
             f.write(f"void mgs_{name}(CPUState* ctx);\n")
         f.write("\n#endif\n")
 
@@ -209,49 +267,33 @@ def main():
                 " * Consulted on every guest call that reaches the dispatch hook, so the\n"
                 " * MISS is what is optimised: see mgs_patch_lookup below.\n"
                 " */\n"
-                '#include "patch_table.h"\n#include <stdlib.h>\n#include <stdio.h>\n\n'
-                "typedef struct { uint32_t address; MgsSdkFn fn; } MgsPatch;\n\n"
-                "static const MgsPatch k_patches[] = {\n")
-        for addr, name in want:
-            f.write(f"    {{0x{addr:08X}u, mgs_{name}}},   /* {name} */\n")
-        if not want:
-            f.write("    {0u, 0},  /* C rejects a zero-sized array */\n")
-        f.write("};\n\n")
-        f.write(f"#define MGS_PATCH_COUNT {len(want)}u\n\n"
-                "/* MGS_UNPATCH=<addr>[,<addr>...]: run the TRANSLATED code\n"
-                " * for these instead of our shim.\n"
-                " *\n"
-                " * A shim is a claim that the real code cannot run here yet,\n"
-                " * and such a claim goes stale: __OSInitAudioSystem was\n"
-                " * stubbed because 'the flags it waits for will never be\n"
-                " * raised however carefully the registers are modelled', and\n"
-                " * a later test drove that whole sequence against the model\n"
-                " * with every wait passing. Withdrawing a shim to check\n"
-                " * should not need a rebuild, or it will not be done. */\n"
-                "static int unpatched(uint32_t address)\n{\n"
-                "    static const char* list;\n"
-                "    static int looked;\n"
-                "    const char* p;\n"
-                "    if (!looked) { looked = 1; list = getenv(\"MGS_UNPATCH\"); }\n"
-                "    if (!list) return 0;\n"
-                "    for (p = list; *p; ) {\n"
-                "        char* end = 0;\n"
-                "        unsigned long v = strtoul(p, &end, 0);\n"
-                "        if (end == p) break;\n"
-                "        if ((uint32_t)v == address) return 1;\n"
-                "        p = (*end == ',') ? end + 1 : end;\n"
-                "    }\n"
-                "    return 0;\n}\n\n"
-                + LOOKUP_C)
+                '#include "patch_table.h"\n#include <stdlib.h>\n#include <stdio.h>\n#include <string.h>\n\n'
+                "typedef struct { uint32_t address; MgsSdkFn fn; } MgsPatch;\n\n")
+        for game_id, want, _ in regions:
+            f.write(f"static const MgsPatch k_patches_{game_id}[] = {{\n")
+            for addr, name in want:
+                f.write(f"    {{0x{addr:08X}u, mgs_{name}}},   /* {name} */\n")
+            if not want:
+                f.write("    {0u, 0},  /* C rejects a zero-sized array */\n")
+            f.write("};\n\n")
+        f.write("typedef struct { const char* id; const MgsPatch* table; uint32_t count; } MgsPatchRegion;\n\n"
+                "static const MgsPatchRegion k_regions[] = {\n")
+        for game_id, want, _ in regions:
+            f.write(f"    {{\"{game_id}\", k_patches_{game_id}, {len(want)}u}},\n")
+        f.write("};\n\n"
+                "static const MgsPatchRegion* s_active = &k_regions[0];\n\n"
+                + UNPATCHED_C + LOOKUP_C)
 
-    print(f"patch table: {len(want)} SDK functions patched")
-    if missing:
-        print(f"  NOT IN THE SYMBOL MAP ({len(missing)}), so not patchable yet:")
-        for n in missing[:12]:
-            print(f"    {n}")
-        if len(missing) > 12:
-            print(f"    ... and {len(missing)-12} more")
+    for game_id, want, missing in regions:
+        print(f"patch table {game_id}: {len(want)} SDK functions patched")
+        if missing:
+            print(f"  NOT IN THE SYMBOL MAP ({len(missing)}), so not patchable yet:")
+            for n in missing[:12]:
+                print(f"    {n}")
+            if len(missing) > 12:
+                print(f"    ... and {len(missing)-12} more")
     return 0
+
 
 if __name__ == '__main__':
     sys.exit(main())

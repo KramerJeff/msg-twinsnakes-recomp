@@ -208,7 +208,8 @@ run it.
 - [x] **The host picks its region from disc 1's ID** (F390): region table
       checked against each config by `region` test; US recognised and refused
       as not ready.
-- [ ] Patch table generated per region.
+- [x] **Patch table generated per region** (F391): both regions patch all
+      39 functions, selected at start-up from disc 1's region.
 - [ ] Hard-coded PAL addresses looked up per region.
 - [ ] Game module built and booted from the US discs.
 

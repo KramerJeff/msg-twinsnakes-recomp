@@ -1867,6 +1867,14 @@ int main(int argc, char** argv)
         mgs_symbols_load(getenv("MGS_SYMBOLS") ? getenv("MGS_SYMBOLS") : symbols_dir,
                          region->rel_symbols);
     }
+    if (!mgs_patch_select(region->game_id)) {
+        fprintf(stderr, "no SDK patch table for %s\n", region->game_id);
+        mgs_disc_unmount(&disc1);
+        guest_memory_free(&rt.mem);
+        return 1;
+    }
+    printf("region: %s, %s; %u SDK functions patched\n", region->game_id,
+           region->release, (unsigned)mgs_patch_count());
 
     memset(&disc2, 0, sizeof disc2);
     src2 = locate_disc(2u, disc2_arg, exe_dir_buf, path2, sizeof path2);

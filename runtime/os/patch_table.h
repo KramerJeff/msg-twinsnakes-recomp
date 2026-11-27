@@ -10,6 +10,9 @@ typedef void (*MgsSdkFn)(CPUState* ctx);
 /* Returns the native implementation for a guest address, or NULL. */
 MgsSdkFn mgs_patch_lookup(uint32_t address);
 
+int mgs_patch_select(const char* game_id);
+const char* mgs_patch_region(void);
+
 /* The raw table, for the test that sweeps every address in
  * MEM1 against a linear scan of it. The lookup is three
  * layers of index arithmetic and "it still boots" is not
@@ -22,7 +25,7 @@ uint32_t mgs_patch_address_at(uint32_t i);
  * hook runs on every guest function call - some twenty
  * million a second - and almost none of them is a patch. */
 #define MGS_PATCH_LO   0x800050B4u
-#define MGS_PATCH_SPAN 0x00024D34u
+#define MGS_PATCH_SPAN 0x000256E8u
 
 void mgs_memset(CPUState* ctx);
 void mgs___fill_mem(CPUState* ctx);

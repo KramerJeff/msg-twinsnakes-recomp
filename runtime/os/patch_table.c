@@ -6,10 +6,11 @@
 #include "patch_table.h"
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 
 typedef struct { uint32_t address; MgsSdkFn fn; } MgsPatch;
 
-static const MgsPatch k_patches[] = {
+static const MgsPatch k_patches_GGSPA4[] = {
     {0x800050B4u, mgs_memset},   /* memset */
     {0x800050E4u, mgs___fill_mem},   /* __fill_mem */
     {0x8000519Cu, mgs_memcpy},   /* memcpy */
@@ -51,7 +52,56 @@ static const MgsPatch k_patches[] = {
     {0x80029DE8u, mgs_DVDCompareDiskID},   /* DVDCompareDiskID */
 };
 
-#define MGS_PATCH_COUNT 39u
+static const MgsPatch k_patches_GGSEA4[] = {
+    {0x800050B4u, mgs_memset},   /* memset */
+    {0x800050E4u, mgs___fill_mem},   /* __fill_mem */
+    {0x8000519Cu, mgs_memcpy},   /* memcpy */
+    {0x8001BFB0u, mgs_PPCMfmsr},   /* PPCMfmsr */
+    {0x8001BFB8u, mgs_PPCMtmsr},   /* PPCMtmsr */
+    {0x8001BFC0u, mgs_PPCMfhid0},   /* PPCMfhid0 */
+    {0x8001BFC8u, mgs_PPCMthid0},   /* PPCMthid0 */
+    {0x8001BFF0u, mgs_PPCHalt},   /* PPCHalt */
+    {0x8001C07Cu, mgs_PPCMfhid2},   /* PPCMfhid2 */
+    {0x8001C084u, mgs_PPCMthid2},   /* PPCMthid2 */
+    {0x8001C0A0u, mgs_PPCDisableSpeculation},   /* PPCDisableSpeculation */
+    {0x8001C0C8u, mgs_PPCSetFpNonIEEEMode},   /* PPCSetFpNonIEEEMode */
+    {0x8001D778u, mgs___OSInitAudioSystem},   /* __OSInitAudioSystem */
+    {0x8001D934u, mgs___OSStopAudioSystem},   /* __OSStopAudioSystem */
+    {0x8001DA0Cu, mgs_DCEnable},   /* DCEnable */
+    {0x8001DA20u, mgs_DCInvalidateRange},   /* DCInvalidateRange */
+    {0x8001DA4Cu, mgs_DCFlushRange},   /* DCFlushRange */
+    {0x8001DA7Cu, mgs_DCStoreRange},   /* DCStoreRange */
+    {0x8001DAACu, mgs_DCFlushRangeNoSync},   /* DCFlushRangeNoSync */
+    {0x8001DB04u, mgs_ICInvalidateRange},   /* ICInvalidateRange */
+    {0x8001DB38u, mgs_ICFlashInvalidate},   /* ICFlashInvalidate */
+    {0x8001DB48u, mgs_ICEnable},   /* ICEnable */
+    {0x8001DC60u, mgs_LCDisable},   /* LCDisable */
+    {0x8001DD6Cu, mgs_L2GlobalInvalidate},   /* L2GlobalInvalidate */
+    {0x8001E8F8u, mgs_OSReport},   /* OSReport */
+    {0x80020680u, mgs_OSDisableInterrupts},   /* OSDisableInterrupts */
+    {0x80020694u, mgs_OSEnableInterrupts},   /* OSEnableInterrupts */
+    {0x800206A8u, mgs_OSRestoreInterrupts},   /* OSRestoreInterrupts */
+    {0x80024A8Cu, mgs_OSGetTime},   /* OSGetTime */
+    {0x80024AA4u, mgs_OSGetTick},   /* OSGetTick */
+    {0x80027324u, mgs_DVDConvertPathToEntrynum},   /* DVDConvertPathToEntrynum */
+    {0x80027618u, mgs_DVDFastOpen},   /* DVDFastOpen */
+    {0x8002768Cu, mgs_DVDOpen},   /* DVDOpen */
+    {0x80027754u, mgs_DVDClose},   /* DVDClose */
+    {0x8002799Cu, mgs_DVDReadAsyncPrio},   /* DVDReadAsyncPrio */
+    {0x800297B4u, mgs_DVDReadAbsAsyncPrio},   /* DVDReadAbsAsyncPrio */
+    {0x80029D14u, mgs_DVDGetCommandBlockStatus},   /* DVDGetCommandBlockStatus */
+    {0x8002A1B8u, mgs_DVDGetCurrentDiskID},   /* DVDGetCurrentDiskID */
+    {0x8002A79Cu, mgs_DVDCompareDiskID},   /* DVDCompareDiskID */
+};
+
+typedef struct { const char* id; const MgsPatch* table; uint32_t count; } MgsPatchRegion;
+
+static const MgsPatchRegion k_regions[] = {
+    {"GGSPA4", k_patches_GGSPA4, 39u},
+    {"GGSEA4", k_patches_GGSEA4, 39u},
+};
+
+static const MgsPatchRegion* s_active = &k_regions[0];
 
 /* MGS_UNPATCH=<addr>[,<addr>...]: run the TRANSLATED code
  * for these instead of our shim.
@@ -120,11 +170,11 @@ static void build_slots(void)
 {
     uint32_t i, hi;
 
-    s_lo = k_patches[0].address;
-    hi   = k_patches[0].address;
-    for (i = 1u; i < MGS_PATCH_COUNT; ++i) {
-        if (k_patches[i].address < s_lo) s_lo = k_patches[i].address;
-        if (k_patches[i].address > hi)   hi   = k_patches[i].address;
+    s_lo = s_active->table[0].address;
+    hi   = s_active->table[0].address;
+    for (i = 1u; i < s_active->count; ++i) {
+        if (s_active->table[i].address < s_lo) s_lo = s_active->table[i].address;
+        if (s_active->table[i].address > hi)   hi   = s_active->table[i].address;
     }
     s_span = hi - s_lo;
 
@@ -138,13 +188,13 @@ static void build_slots(void)
         s_span = 0xFFFFFFFFu;
     }
 
-    for (i = 0u; i < MGS_PATCH_COUNT; ++i) {
-        uint32_t h = (k_patches[i].address >> 2) & PATCH_MASK;
+    for (i = 0u; i < s_active->count; ++i) {
+        uint32_t h = (s_active->table[i].address >> 2) & PATCH_MASK;
         while (s_slot_addr[h]) h = (h + 1u) & PATCH_MASK;
-        s_slot_addr[h] = k_patches[i].address;
-        s_slot_fn[h]   = k_patches[i].fn;
+        s_slot_addr[h] = s_active->table[i].address;
+        s_slot_fn[h]   = s_active->table[i].fn;
         if (s_span != 0xFFFFFFFFu) {
-            uint32_t b = (k_patches[i].address - s_lo) >> 2;
+            uint32_t b = (s_active->table[i].address - s_lo) >> 2;
             s_present[b >> 3] |= (uint8_t)(1u << (b & 7u));
         }
     }
@@ -180,9 +230,27 @@ MgsSdkFn mgs_patch_lookup(uint32_t address)
 /* FOR THE TEST, which sweeps every address in MEM1 against a linear scan of
  * the table above. The fast path is three layers of index arithmetic and
  * "it still boots" is not evidence that it agrees with the table. */
-uint32_t mgs_patch_count(void) { return MGS_PATCH_COUNT; }
+uint32_t mgs_patch_count(void) { return s_active->count; }
 
 uint32_t mgs_patch_address_at(uint32_t i)
 {
-    return i < MGS_PATCH_COUNT ? k_patches[i].address : 0u;
+    return i < s_active->count ? s_active->table[i].address : 0u;
 }
+
+int mgs_patch_select(const char* game_id)
+{
+    uint32_t i;
+    if (!game_id) return 0;
+    for (i = 0u; i < (uint32_t)(sizeof k_regions / sizeof k_regions[0]); ++i) {
+        if (strcmp(k_regions[i].id, game_id) != 0) continue;
+        s_active = &k_regions[i];
+        memset(s_slot_addr, 0, sizeof s_slot_addr);
+        memset(s_slot_fn, 0, sizeof s_slot_fn);
+        memset(s_present, 0, sizeof s_present);
+        s_slots_built = 0;
+        return 1;
+    }
+    return 0;
+}
+
+const char* mgs_patch_region(void) { return s_active->id; }

@@ -185,7 +185,7 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
    call graph), not by size.
 4. ~~Pick the region from the disc.~~ Done (F390); US is refused as not
    ready until 5 and 6 are done.
-5. Generate the patch table per region from `config/symbols/<GAMEID>/`.
+5. ~~Generate the patch table per region.~~ Done (F391).
 6. Look up the 68 named function addresses in the host by name from the
    region's map, and work out the rest of the 132 one at a time.
 
@@ -16491,3 +16491,42 @@ playable yet" before loading anything.
 `tools/check-region-layout.py` was also narrowed: a `%s` or `{...}` region
 placeholder directly after `config/symbols/` is allowed. Checked with a
 probe file: the three flat forms are still caught.
+
+### F391 — one SDK patch table per region, chosen at start-up
+
+Believed: the patch table (`runtime/os/patch_table.c`) could only describe
+one region, because `tools/gen-patch-table.py` read one symbol map and its
+window (`MGS_PATCH_LO`, `MGS_PATCH_SPAN`) is a compile-time constant that the
+dispatch hook in `host/main.c` uses to reject a miss without a call.
+
+Changed: the generator takes `--region GAMEID=<main.dol map>` once per
+region (the first is the default) and emits one table per region in the same
+file. `mgs_patch_select(game_id)` makes a region's table active and clears
+the lookup's slots and bitmap so they are rebuilt from it; an unknown ID
+returns 0 and leaves the table as it was. `mgs_patch_region()` names the
+active one. The window constants now cover every region's patches, so the
+hook's early rejection stays a compile-time compare and is never wrong for
+any region; the exact answer still comes from the active table. The host
+selects the table as soon as disc 1 has given the region, and prints it.
+
+Regenerated with:
+
+    python3 tools/gen-patch-table.py \
+        --region GGSPA4=config/symbols/GGSPA4/main.dol.symbols.txt \
+        --region GGSEA4=config/symbols/GGSEA4/main.dol.symbols.txt \
+        --implemented config/sdk-implemented.txt \
+        --out-c runtime/os/patch_table.c --out-h runtime/os/patch_table.h
+
+Measured: both regions patch all 39 implemented functions. PAL's 39 entries
+are identical, address and function, to the table before the change, and
+the declarations are identical. The window widens from 0x24D34 to 0x256E8
+bytes, still inside the lookup's 0x40000-byte bitmap. `test_patch_table`
+now sweeps every address in MEM1 against each region's table (6,291,456
+lookups each, no disagreement), checks that the US table does not answer at
+PAL's `DCFlushRange` (0x8001D098; US has it at 0x8001DA4C), that some US
+addresses differ from every PAL one, that an unknown ID changes nothing,
+and that switching back to PAL restores it. The suite takes about 23 s
+instead of 10 s because of the second sweep.
+
+US stays not ready: the host still has PAL function addresses of its own
+(F388 counted 68 named ones) and the engine names are incomplete.

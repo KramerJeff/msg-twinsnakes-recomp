@@ -15,15 +15,16 @@
  */
 #include "os/patch_table.h"
 #include <stdio.h>
+#include <string.h>
 
-int main(void)
+static unsigned check_active(void)
 {
     unsigned failures = 0;
     uint32_t i, n = mgs_patch_count();
     uint32_t a;
     unsigned long swept = 0, hits = 0;
 
-    if (n == 0u) { printf("FAIL: the patch table is empty\n"); return 1; }
+    if (n == 0u) { printf("FAIL: the %s patch table is empty\n", mgs_patch_region()); return 1; }
 
     /* Every entry must be found, and be found as itself. */
     for (i = 0; i < n; ++i) {
@@ -65,8 +66,65 @@ int main(void)
         }
     }
 
-    printf("patch table: swept %lu addresses, %lu patched, %u entries\n",
-           swept, hits, n);
+    printf("patch table %s: swept %lu addresses, %lu patched, %u entries\n",
+           mgs_patch_region(), swept, hits, n);
+    return failures;
+}
+
+static uint32_t addresses(uint32_t* out, uint32_t max)
+{
+    uint32_t i, n = mgs_patch_count();
+    for (i = 0; i < n && i < max; ++i) out[i] = mgs_patch_address_at(i);
+    return i;
+}
+
+int main(void)
+{
+    static uint32_t pal[1024];
+    unsigned failures = 0;
+    uint32_t i, j, pal_n, moved = 0u;
+
+    if (strcmp(mgs_patch_region(), "GGSPA4") != 0) {
+        printf("FAIL: the default table is %s, not GGSPA4\n", mgs_patch_region());
+        ++failures;
+    }
+    failures += check_active();
+    pal_n = addresses(pal, 1024u);
+    if (!mgs_patch_lookup(0x8001D098u)) {
+        printf("FAIL: PAL DCFlushRange at 0x8001D098 is not patched\n");
+        ++failures;
+    }
+
+    if (!mgs_patch_select("GGSEA4") || strcmp(mgs_patch_region(), "GGSEA4") != 0) {
+        printf("FAIL: GGSEA4 could not be selected\n");
+        return 1;
+    }
+    failures += check_active();
+    if (mgs_patch_lookup(0x8001D098u)) {
+        printf("FAIL: the US table answers at PAL's DCFlushRange address\n");
+        ++failures;
+    }
+    for (i = 0; i < mgs_patch_count(); ++i) {
+        uint32_t a = mgs_patch_address_at(i);
+        int shared = 0;
+        for (j = 0; j < pal_n; ++j)
+            if (pal[j] == a) { shared = 1; break; }
+        if (!shared) ++moved;
+    }
+    if (moved == 0u) {
+        printf("FAIL: every US patch address is also a PAL one\n");
+        ++failures;
+    }
+
+    if (mgs_patch_select("GALE01") || strcmp(mgs_patch_region(), "GGSEA4") != 0) {
+        printf("FAIL: an unknown game ID changed the table\n");
+        ++failures;
+    }
+    if (!mgs_patch_select("GGSPA4") || !mgs_patch_lookup(0x8001D098u)) {
+        printf("FAIL: switching back to GGSPA4 lost DCFlushRange\n");
+        ++failures;
+    }
+
     printf(failures ? "patch_table: FAILED\n" : "patch_table: ok\n");
     return failures ? 1 : 0;
 }

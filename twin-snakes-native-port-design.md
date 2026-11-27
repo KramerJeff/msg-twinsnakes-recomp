@@ -316,8 +316,8 @@ from ours.** It hashes the **extracted executables** — `main.dol` and
 independent of the container: NKit, redump, GCM, compressed or not, all
 yield the same executables. What it does reject is a different **revision**,
 and that rejection is the point rather than a limitation. Every address in
-`config/symbols/GGSPA4/`, the whole patch table and the generated module are keyed
-to GGSPA4's exact layout, so another revision would load and then fail in
+a region's `config/symbols/<GAMEID>/`, that region's patch table and the generated module are keyed
+to that build's exact layout, so another revision would load and then fail in
 ways indistinguishable from our own bugs. Refusing at setup, naming the
 mismatch, is far kinder than that.
 
