@@ -202,6 +202,79 @@ and booted with `tools/region-build.sh` (F395).
 The 2026-09-25 open problems below still stand, and need a working US build
 before this fork can test them.
 
+## SETTING UP A NEW PC (2026-11-27)
+
+How to get from a fresh computer to a booting US build. Two scripts do the
+work (F395); this is the order to run them in, and what they need.
+
+**What you need**
+
+- Ubuntu 24.04, either native or WSL2 on Windows 10/11. On Windows, run
+  `wsl --install -d Ubuntu-24.04` in PowerShell, restart, and create the
+  Ubuntu user when it asks.
+- An x86-64 CPU with AVX2 (Intel 2013+ or AMD 2015+). The generated code
+  targets `x86-64-v3`.
+- About 6 GB of free space in the Linux file system: 2.7 GB for the two
+  extracted discs, 1.3 GB for the generated code and module, 0.6 GB for
+  `extern/`, plus the build.
+- Your own disc images. They are never in git (rule 8). This fork's are the
+  two US RVZ files, 1.3 GB and 1.4 GB, named `Metal Gear Solid - The Twin
+  Snakes (USA) (Disc 1).rvz` and `(Disc 2).rvz`. Copy them to the new PC
+  yourself.
+
+**Steps**, in an Ubuntu terminal:
+
+1. Clone into the Linux file system, not `/mnt/c`. Generation writes over
+   20,000 files, and `/mnt/c` is slow and gives Windows line endings.
+
+       git clone https://github.com/KramerJeff/msg-twinsnakes-recomp.git
+       cd msg-twinsnakes-recomp
+
+2. Set up the machine. It asks for your password once (sudo) for the
+   packages. About 20-40 minutes, mostly downloads and building LLVM-backed
+   DolRecomp, dtk and SDL3. Safe to run again.
+
+       tools/setup-linux.sh
+
+   It ends by running the tests; all should pass.
+
+3. Extract both discs and check their hashes against `config/GGSEA4.toml`.
+   About 8 minutes per disc.
+
+       RVZ1="/mnt/c/path/to/(Disc 1).rvz" RVZ2="/mnt/c/path/to/(Disc 2).rvz" \
+           tools/region-build.sh GGSEA4 extract
+
+4. Recompile the game and build the module. This is the long step: 94
+   minutes on this fork's 4-core laptop, about 5-10 minutes on a desktop
+   with 8 or more cores.
+
+       tools/region-build.sh GGSEA4 generate module
+
+5. Boot it headless for 60 seconds to check it runs.
+
+       tools/region-build.sh GGSEA4 boot
+
+   A good run prints `MGS_RUN_SECONDS reached` and no `reached the
+   fallback` line. The full log is `build/GGSEA4/boot.log`.
+
+**Things to know**
+
+- US is marked not ready (F390). The host refuses it unless
+  `MGS_ALLOW_UNFINISHED_REGION=1` is set; the `boot` stage sets it.
+- `tools/region-build.sh --help` lists the stages and the environment
+  variables: `MGS_OUT` (output folder), `MGS_EXTERN`, `JOBS`, `DISC1`,
+  `SECS`. `--dry-run` prints the commands without running them.
+- After `git pull`, rebuild the host (`cmake --build build`) and run
+  `ctest --test-dir build`. Only rerun `generate` if DolRecomp, its patches,
+  the patch table or `MGS_OVERLAY_BSS_ADDR` changed; otherwise `module` is
+  enough (under a minute when only `game/module` changed).
+- Playing in a window has not been tried on this fork. WSL2 on Windows 11
+  shows Linux windows and plays sound through WSLg; the host is started
+  without `--headless`.
+- If `progress.py --check` fails with `build/phase0/main.symbols.txt` not
+  found: it needs PAL phase-0 outputs this fork never made. Known, not a
+  setup fault.
+
 ## STATE, 2026-09-25: MENUS, CUTSCENES, THE CODEC AND THE DOCK ALL RUN
 
 The game boots, plays its intro, takes the menus, plays the Dock cutscene,
