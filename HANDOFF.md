@@ -197,7 +197,9 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
    not start, and find the engine addresses in the US `mgso.rel` by content.
 
 A new machine is set up with `tools/setup-linux.sh`, and a region is built
-and booted with `tools/region-build.sh` (F395).
+and booted with `tools/region-build.sh` (F395). Both were run end to end on
+a second PC, a fresh WSL2 on Windows 10: US boots 60 s headless with 0
+fallbacks (F396). That PC has no WSLg, so it cannot show a window yet.
 
 The 2026-09-25 open problems below still stand, and need a working US build
 before this fork can test them.
@@ -255,7 +257,9 @@ work (F395); this is the order to run them in, and what they need.
        tools/region-build.sh GGSEA4 boot
 
    A good run prints `MGS_RUN_SECONDS reached` and no `reached the
-   fallback` line. The full log is `build/GGSEA4/boot.log`.
+   fallback` line. The full log is `build/GGSEA4/boot.log`. `stopped
+   after 40000000 steps: step limit` means the step ceiling ended the run
+   before the timer did. The script raises it now (F396).
 
 **Things to know**
 
@@ -270,7 +274,10 @@ work (F395); this is the order to run them in, and what they need.
   enough (under a minute when only `game/module` changed).
 - Playing in a window has not been tried on this fork. WSL2 on Windows 11
   shows Linux windows and plays sound through WSLg; the host is started
-  without `--headless`.
+  without `--headless`. Windows 10 has no WSLg, so on Windows 10 there is
+  no window and no sound from WSL (F396).
+- Until `us-module-build` is merged into `main`, add
+  `-b us-module-build` to the clone in step 1 (F396).
 - If `progress.py --check` fails with `build/phase0/main.symbols.txt` not
   found: it needs PAL phase-0 outputs this fork never made. Known, not a
   setup fault.
@@ -16796,4 +16803,46 @@ everything present, 22/22 tests at that clone's commit).
 
 **Not tested:** the package and SDL3 steps on a fresh machine, and a real
 `generate` through the script (its commands match the dry run and F393's
-94-minute run).
+94-minute run). ~~Both still open.~~ Both done on a second PC (F396).
+
+### F396 — `boot` hit the headless step ceiling before its time limit
+
+**Believed.** HANDOFF's new-PC steps say a good `boot` prints
+`MGS_RUN_SECONDS reached`, and F395's 30 s boot ended that way.
+
+**Measured.** A second PC, set up from nothing by "SETTING UP A NEW PC":
+Windows 10 Pro 19045, WSL2 Ubuntu 24.04, Ryzen 5 1600 (6 cores, 12
+threads). `setup-linux.sh` with packages and SDL3 ran clean on the fresh
+distribution, 28/28 tests. `extract` of both US RVZs: both hashes match.
+`generate` through the script: main.dol 90 s, `mgso.rel` 939 s (21,576
+chunks), against 94 minutes on the 4-core laptop. `module` linked.
+
+`boot` then printed `stopped after 40000000 steps: step limit` and **no**
+`MGS_RUN_SECONDS reached`, after 551 retrace ticks (~11 s at 50 Hz). The
+headless host's default ceiling is 40,000,000 steps (`host/main.c`, the
+`limit = headless ? 40000000ull : UINT64_MAX` line), and `region-build.sh`
+never set `MGS_STEPS`. Which comes first, steps or seconds, depends on the
+machine. Rerun with `MGS_STEPS=1000000000000`: `MGS_RUN_SECONDS reached`
+after 161,284,097 steps in 60 s, 0 lines reaching the fallback, 0 unhandled
+host instructions, 20,114 controller reads, `stage.dat` read 281 times,
+mean 37.69 fps headless. Audio as F394: 2 mails to the DSP, AI stopped,
+3 samples.
+
+**Result.** The `boot` stage sets `MGS_STEPS` to 10^12 unless the caller
+set it, so `SECS` ends the run. `test_setup_scripts.py` checks that both
+regions' boot dry runs set it and that a caller's value is kept; it failed
+first with 3 failures.
+
+**Also learned on this PC.**
+
+- **Windows 10 has no WSLg**, so a Linux build cannot open a window or
+  play sound here. Seeing the US build on this PC needs another route
+  (the MinGW Windows build in `tools/windows-release/` is the obvious one;
+  not tried).
+- The clone in "SETTING UP A NEW PC" takes the default branch. Until
+  `us-module-build` is merged, clone with `-b us-module-build`: `main`
+  does not have the scripts.
+- From Windows, `wsl -- bash -c '...'` passes the command through the
+  login shell, which expands `$VAR` before bash sees it, and Git Bash
+  rewrites `/home/...` arguments. `MSYS_NO_PATHCONV=1 wsl -e bash -c '...'`
+  avoids both.

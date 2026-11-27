@@ -16,7 +16,8 @@ headless. Stages run in the order given; the default is generate module.
   boot       run it headless for SECS seconds (default 60)
 
 Environment: MGS_OUT (default build/<GAMEID>), MGS_EXTERN (default extern),
-JOBS (default nproc), DISC1, SECS. --dry-run prints the commands without running them.
+JOBS (default nproc), DISC1, SECS, MGS_STEPS (boot's step ceiling, default
+10^12 so SECS ends the run). --dry-run prints the commands without running them.
 EOF
 }
 
@@ -158,11 +159,15 @@ stage_boot() {
   need "$host" "build the host: cmake -S . -B build -G Ninja && cmake --build build"
   need "$module" "run the module stage"
   local secs="${SECS:-60}"
+  # Headless, the host stops at 40,000,000 steps unless MGS_STEPS says
+  # otherwise, and a fast PC gets there in about 11 s (F396). Raise the
+  # ceiling so SECS is what ends the run; a caller's MGS_STEPS still wins.
+  local steps="${MGS_STEPS:-1000000000000}"
   if [ "$dry" -eq 1 ]; then
-    echo "MGS_ALLOW_UNFINISHED_REGION=1 MGS_NO_GPU=1 MGS_RUN_SECONDS=$secs $host --headless --disc1 $disc --module $module > $out/boot.log"
+    echo "MGS_ALLOW_UNFINISHED_REGION=1 MGS_NO_GPU=1 MGS_RUN_SECONDS=$secs MGS_STEPS=$steps $host --headless --disc1 $disc --module $module > $out/boot.log"
     return
   fi
-  (cd "$root" && MGS_ALLOW_UNFINISHED_REGION=1 MGS_NO_GPU=1 MGS_RUN_SECONDS="$secs" \
+  (cd "$root" && MGS_ALLOW_UNFINISHED_REGION=1 MGS_NO_GPU=1 MGS_RUN_SECONDS="$secs" MGS_STEPS="$steps" \
     timeout $((secs + 60)) "$host" --headless --disc1 "$disc" --module "$module") > "$out/boot.log" 2>&1 || true
   grep -E '^region:|reached the fallback|MGS_RUN_SECONDS reached|^stopped after' "$out/boot.log" || true
   echo "log: $out/boot.log"

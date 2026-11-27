@@ -1,3 +1,4 @@
+import os
 import pathlib
 import subprocess
 import sys
@@ -47,6 +48,13 @@ if (ROOT / "tools/region-build.sh").is_file():
         check(r.returncode == 0, f"{game_id} dry run failed: {r.stderr.strip()}")
         for want in wants:
             check(want in r.stdout, f"{game_id} dry run does not mention {want}")
+        # F396: the headless host stops at 40,000,000 steps unless MGS_STEPS
+        # is set, which a fast PC reaches before SECS. boot must raise it.
+        check("MGS_STEPS=" in r.stdout, f"{game_id} boot does not raise the step ceiling (MGS_STEPS)")
+
+    r = subprocess.run(["bash", "tools/region-build.sh", "GGSEA4", "--dry-run", "boot"], cwd=ROOT,
+                       capture_output=True, text=True, env={**os.environ, "MGS_STEPS": "12345"})
+    check("MGS_STEPS=12345 " in r.stdout, "boot overrides an MGS_STEPS the caller set")
 
 for f in failures:
     print("FAIL", f)

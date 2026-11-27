@@ -214,12 +214,15 @@ run it.
       F394): 43 per region, functions from the symbol map and data, unnamed
       code and layout values from `host-addresses.txt`. Not yet: the
       engine's addresses.
-- [x] **Setup and region build are scripts** (F395): `tools/setup-linux.sh`
-      and `tools/region-build.sh`, checked by the `setup_scripts` test.
+- [x] **Setup and region build are scripts** (F395, F396): `tools/setup-linux.sh`
+      and `tools/region-build.sh`, checked by the `setup_scripts` test. Run
+      end to end on a fresh WSL2 machine (F396); `boot` now raises the
+      headless step ceiling so its time limit ends the run.
 - [ ] **Game module built and booted from the US discs** — partly (F393,
-      F394): built (`-DGAME_ID=GGSEA4`), runs 90 s headless behind
-      `MGS_ALLOW_UNFINISHED_REGION=1` with 0 fallbacks; engine `.bss` at
-      0x8054A180, as PAL. Not yet: seen in a window, audio running.
+      F394, F396): built (`-DGAME_ID=GGSEA4`), runs 90 s headless behind
+      `MGS_ALLOW_UNFINISHED_REGION=1` with 0 fallbacks, and 60 s on a
+      second PC; engine `.bss` at 0x8054A180, as PAL. Not yet: seen in a
+      window, audio running.
 
 ## Why this order
 
