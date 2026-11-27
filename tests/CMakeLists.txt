@@ -95,6 +95,9 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME region_layout
            COMMAND ${Python3_EXECUTABLE}
                    ${CMAKE_CURRENT_SOURCE_DIR}/../tools/check-region-layout.py)
+  add_test(NAME align_regions
+           COMMAND ${Python3_EXECUTABLE}
+                   ${CMAKE_CURRENT_SOURCE_DIR}/test_align_regions.py)
 endif()
 
 add_executable(test_ai_dma test_ai_dma.c)

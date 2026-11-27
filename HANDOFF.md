@@ -172,14 +172,18 @@ decision (design document, "Target game") is to keep regions apart as data in
 one codebase and add US. First step done (F387): the PAL symbol maps now live
 in `config/symbols/GGSPA4/`, and a test keeps every region in its own folder.
 
+Measured (F388): the US main.dol lines up with PAL for 1,020 of 1,021 real
+functions; the engine (`mgso.rel`) was changed between regions and does not.
+
 **Next, for US:**
 
-1. Extract both US discs, record their hashes in `config/GGSEA4.toml`.
-2. Measure how close the US executables are to PAL: line up function sizes
-   from the US build against `config/symbols/GGSPA4/`. This decides the cost.
-3. Transfer names into `config/symbols/GGSEA4/`, then move the ~270
-   hard-coded PAL addresses in `host/`, `runtime/` and `game/` into a
-   per-region table.
+1. Write `config/symbols/GGSEA4/main.dol.symbols.txt` from the alignment,
+   and commit `config/GGSEA4.toml` with it (kept in `build/phase0-GGSEA4/`
+   until then).
+2. Align the data sections too, and check the 23 low-memory addresses.
+3. Name the engine's functions in `mgso.rel` by content (diagnostic strings,
+   call graph), not by size.
+4. Move the 132 hard-coded PAL addresses into a per-region table.
 
 The 2026-09-25 open problems below still stand, and need a working US build
 before this fork can test them.
@@ -16372,3 +16376,61 @@ paths `progress.py` builds at run time, and was widened until it caught them.
 (`mgso_pal.rel`) is still fixed in `host/symbols.c`; the US REL's name is not
 yet known, so that waits for the US extraction. Historical commands in
 findings above this one still show the old flat paths.
+
+### F388 — the US build: main.dol lines up with PAL almost completely, the engine does not
+
+Believed: the cost of US support depends on how close the US executables are
+to PAL, and nothing had measured it.
+
+Extracted both US discs with the pinned `dtk disc extract` (built with Ubuntu's
+`rustc-1.91`; no Dolphin is needed) into `discs/GGSEA4/`. Both discs carry
+the same executables, by SHA-1:
+
+    main.dol      1,988,704 bytes  sha1 4864afb5eacc8dd11ad98dbf14f79053767d7a6d
+                                   md5  aafc154d4add583802df9e6432a2be27
+    mgso.rel      5,729,024 bytes  sha1 239b8426c412b7c58490ccc6e4b7c0c6d78a0340
+    apploader.img   119,332 bytes  sha1 1e30e91a7412677ff82f99cc437898ac811a3cb6
+
+against PAL's 1,988,128 / 5,737,716 bytes. The apploader is byte-identical
+to PAL's. The engine file is `files/shared/mgso.rel`, not `mgso_pal.rel`.
+Disc numbers 0 and 1 at `boot.bin` offset 6, as on PAL. The SDK is the same
+build, 0x2301, and every component carries the same release date as PAL's.
+`config/GGSEA4.toml` is written but not committed: the `region_layout` test
+(F387) requires its symbol folder, which is the next step.
+
+`dtk dol config` + `dtk dol split`, as stage 6a did for PAL, finds 1,822
+functions in the US main.dol (PAL 1,818) and 16,660 in the engine (PAL
+16,667).
+
+`tools/align-regions.py` (tested by `align_regions`) walks the PAL map in
+address order and finds each function at its address plus the current
+offset with the same size. When that fails, it accepts a nearby function of
+the same size only if the next two PAL functions also land at the new
+offset. A function with nothing after it to confirm is never moved.
+
+**main.dol:** 1,020 of 1,030 sized `.text` entries and 11 of 13 `.init`
+entries found. The 10 `.text` misses are nine zero-size labels and `printf`;
+the two `.init` misses are data tables, not functions. Five offset runs, in
+address order: +0x0 (165), +0xA9C (46), +0x9B4 (764), -0xA70 (9), +0x1E4 (36).
+Independent check: where dtk's own signatures named the US function, 294
+agree with the PAL name and 4 differ only by alias (`__save_fpr` against
+`_savefpr_14` and its three siblings). None conflict.
+
+**mgso.rel:** only 44 engine functions have a name and size, and 15 line up,
+in two runs (+0x1D50 for 5, -0x3BA4C for 10). The engine is 8.7 KB smaller
+and its offsets move by up to 240 KB, so it was changed between regions,
+not just shifted. Size alignment alone is not enough here; the engine names
+need a content check, such as the diagnostic strings that named them on PAL.
+
+**Hard-coded addresses** (132 distinct `0x80xxxxxx` values in `host/`,
+`runtime/`, `game/`, not the ~270 occurrences quoted before):
+
+    68  named PAL functions, US address found by the alignment
+    27  inside main.dol's range, unnamed (data and unnamed code)
+    23  low memory, 0x80000000-0x80003100 (OS globals, likely region-free)
+     3  named PAL data symbols (.bss, .sbss); data is not aligned yet
+    11  above main.dol (heap, arena, engine data)
+
+plus 19 distinct engine addresses (`0x7E`/`0x7Fxxxxxx`) that need the engine
+map. Result: main.dol transfers mechanically; the engine and about 60
+addresses need work one at a time.

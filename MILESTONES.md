@@ -196,8 +196,11 @@ run it.
 
 - [x] **Per-region folders** (F387): PAL maps in `config/symbols/GGSPA4/`,
       every consumer updated, `region_layout` test enforces the layout.
-- [ ] Extract both US discs; hashes in `config/GGSEA4.toml`.
-- [ ] Measure how much of the US code lines up with the PAL map.
+- [x] **Extract both US discs** (F388): hashes recorded in F388.
+      `config/GGSEA4.toml` is written and lands with the US symbol maps.
+- [x] **Measure how much of the US code lines up with the PAL map** (F388):
+      main.dol 1,020 of 1,021 real functions; the engine 15 of 44 named, and
+      changed between regions.
 - [ ] US symbol maps in `config/symbols/GGSEA4/`.
 - [ ] Hard-coded PAL addresses moved into a per-region table.
 - [ ] Game module built and booted from the US discs.
