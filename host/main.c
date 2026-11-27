@@ -17,6 +17,7 @@
 #include "launcher_core.h"
 #include "region.h"
 #include "os/patch_table.h"
+#include "os/guest_addrs.h"
 #include "platform/jobs.h"
 #include "module.h"
 #include "gfx/gpu.h"
@@ -900,8 +901,8 @@ static int mgs_host_patch_dispatch(void* cpu_state, uint32_t address)
     if (address - MGS_PATCH_LO > MGS_PATCH_SPAN) return 0;
 
     if (mem_shim_disabled() &&
-        (address == 0x800050B4u || address == 0x800050E4u ||
-         address == 0x8000519Cu))
+        (address == MGS_GUEST(memset) || address == MGS_GUEST(__fill_mem) ||
+         address == MGS_GUEST(memcpy)))
         return 0;
     if (native_keeps(address)) return 0;
 
@@ -941,7 +942,7 @@ static int s_native_module;
 static int native_keeps(uint32_t address)
 {
     return s_native_module &&
-           (address == 0x8001FCCCu || address == 0x8001FCF4u);
+           (address == MGS_GUEST(OSDisableInterrupts) || address == MGS_GUEST(OSRestoreInterrupts));
 }
 
 static int mgs_host_patch_query(uint32_t address)
@@ -949,8 +950,8 @@ static int mgs_host_patch_query(uint32_t address)
     if (address - MGS_PATCH_LO > MGS_PATCH_SPAN) return 0;
     if (native_keeps(address)) return 0;
     if (mem_shim_disabled() &&
-        (address == 0x800050B4u || address == 0x800050E4u ||
-         address == 0x8000519Cu))
+        (address == MGS_GUEST(memset) || address == MGS_GUEST(__fill_mem) ||
+         address == MGS_GUEST(memcpy)))
         return 0;
     return mgs_patch_lookup(address) != NULL;
 }
@@ -1867,8 +1868,8 @@ int main(int argc, char** argv)
         mgs_symbols_load(getenv("MGS_SYMBOLS") ? getenv("MGS_SYMBOLS") : symbols_dir,
                          region->rel_symbols);
     }
-    if (!mgs_patch_select(region->game_id)) {
-        fprintf(stderr, "no SDK patch table for %s\n", region->game_id);
+    if (!mgs_patch_select(region->game_id) || !mgs_guest_select(region->game_id)) {
+        fprintf(stderr, "no SDK patch or address table for %s\n", region->game_id);
         mgs_disc_unmount(&disc1);
         guest_memory_free(&rt.mem);
         return 1;
@@ -2163,9 +2164,9 @@ int main(int argc, char** argv)
                      * hard-coded: it is a PAL-specific address, and the map is
                      * the one place that knows which build this is. */
                     {
-                        MgsSdkFn probe = mgs_patch_lookup(0x800201A4u);
+                        MgsSdkFn probe = mgs_patch_lookup(MGS_GUEST(__OSDispatchInterrupt));
                         (void)probe;
-                        mgs_interrupt_set_dispatch(0x800201A4u);  /* __OSDispatchInterrupt */
+                        mgs_interrupt_set_dispatch(MGS_GUEST(__OSDispatchInterrupt));  /* __OSDispatchInterrupt */
                         /* OSLink(module, bss). The bss pointer is the base
                          * every engine global is an offset from, and nothing
                          * else reports it. */
@@ -2174,7 +2175,7 @@ int main(int argc, char** argv)
                             const char* e = getenv("MGS_LINK_BSS");
                             mgs_module_relink_bss(!(e && e[0] == '0'));
                         }
-                        mgs_module_watch(0x80020AD8u);
+                        mgs_module_watch(MGS_GUEST(OSLink));
                         /* Zero the overlay's .bss the moment linking is
                          * done. Until then the relocation tables occupying
                          * that memory are still needed. */
@@ -2184,12 +2185,12 @@ int main(int argc, char** argv)
                          * called from - which is how an arena running out
                          * becomes a list rather than a guess. */
                         if (getenv("MGS_TRACE_SEM")) {
-                            mgs_module_trace_calls(0x80022B54u, trace_sem_wait);
-                            mgs_module_trace_calls2(0x80022BC4u, trace_sem_signal);
+                            mgs_module_trace_calls(MGS_GUEST(OSWaitSemaphore), trace_sem_wait);
+                            mgs_module_trace_calls2(MGS_GUEST(OSSignalSemaphore), trace_sem_signal);
                         }
                         if (getenv("MGS_TRACE_MUTEX")) {
-                            mgs_module_trace_calls(0x80021028u, trace_lock);
-                            mgs_module_trace_calls2(0x80021104u, trace_unlock);
+                            mgs_module_trace_calls(MGS_GUEST(OSLockMutex), trace_lock);
+                            mgs_module_trace_calls2(MGS_GUEST(OSUnlockMutex), trace_unlock);
                         }
                         if (getenv("MGS_TRACE_ENGINE")) {
                             /* REL offsets 0x88 and 0xF394C, at the overlay's
@@ -2200,37 +2201,37 @@ int main(int argc, char** argv)
                         if (getenv("MGS_TRACE_EVENT"))
                             mgs_module_trace_calls3(0x7F0FD204u, trace_event_post);
                         if (getenv("MGS_TRACE_MSG")) {
-                            mgs_module_trace_calls(0x80020C3Cu, trace_recv);
-                            mgs_module_trace_calls2(0x80020B74u, trace_send);
+                            mgs_module_trace_calls(MGS_GUEST(OSReceiveMessage), trace_recv);
+                            mgs_module_trace_calls2(MGS_GUEST(OSSendMessage), trace_send);
                         }
                         if (getenv("MGS_TRACE_QUEUES")) {
-                            mgs_module_trace_calls(0x80023E3Cu, trace_sleep);
-                            mgs_module_trace_calls2(0x80023F28u, trace_wakeup);
+                            mgs_module_trace_calls(MGS_GUEST(OSSleepThread), trace_sleep);
+                            mgs_module_trace_calls2(MGS_GUEST(OSWakeupThread), trace_wakeup);
                         }
                         if (getenv("MGS_TRACE_HUFT"))
                             mgs_module_trace_calls4(0x7F0F95CCu, trace_huft_result);
                         if (getenv("MGS_TRACE_TEXOBJ"))
-                            mgs_module_trace_calls(0x800439E8u, trace_init_texobj);
+                            mgs_module_trace_calls(MGS_GUEST(GXInitTexObj), trace_init_texobj);
                         if (getenv("MGS_TRACE_LOOP"))
                             mgs_module_trace_calls3(0x7F0F9400u, trace_stuck_loop);
                         if (getenv("MGS_TRACE_THREADS")) {
-                            mgs_module_trace_calls3(0x80023CCCu, trace_suspend);
-                            mgs_module_trace_calls4(0x80023A44u, trace_resume);
+                            mgs_module_trace_calls3(MGS_GUEST(OSSuspendThread), trace_suspend);
+                            mgs_module_trace_calls4(MGS_GUEST(OSResumeThread), trace_resume);
                         }
                         if (getenv("MGS_TRACE_DSPCB")) {
                             mgs_module_trace_calls(0x80032924u, trace_dsp_initcb);
-                            mgs_module_trace_calls2(0x80032988u, trace_dsp_donecb);
+                            mgs_module_trace_calls2(MGS_GUEST(__AXDSPDoneCallback), trace_dsp_donecb);
                         }
                         if (getenv("MGS_TRACE_VTXDESC")) {
-                            mgs_module_trace_calls(0x80040B4Cu, trace_setvtxdesc);
-                            mgs_module_trace_calls2(0x80041040u, trace_setvcd);
-                            mgs_module_trace_calls3(0x80045B84u, trace_begin_dl);
+                            mgs_module_trace_calls(MGS_GUEST(GXSetVtxDesc), trace_setvtxdesc);
+                            mgs_module_trace_calls2(MGS_GUEST(__GXSetVCD), trace_setvcd);
+                            mgs_module_trace_calls3(MGS_GUEST(GXBeginDisplayList), trace_begin_dl);
                         }
                         if (getenv("MGS_TRACE_ALLOC")) {
                             mgs_module_trace_calls(0x8004E7BCu, trace_alloc);
                             mgs_module_trace_calls2(0x8004E830u, trace_free);
-                            mgs_module_trace_calls3(0x8001CC08u, trace_createheap);
-                            mgs_module_trace_calls4(0x8001CD90u, trace_setarenalo);
+                            mgs_module_trace_calls3(MGS_GUEST(OSCreateHeap), trace_createheap);
+                            mgs_module_trace_calls4(MGS_GUEST(OSSetArenaLo), trace_setarenalo);
                         }
                     }
                     if (mod.set_patch_hook) {

@@ -210,7 +210,9 @@ run it.
       as not ready.
 - [x] **Patch table generated per region** (F391): both regions patch all
       39 functions, selected at start-up from disc 1's region.
-- [ ] Hard-coded PAL addresses looked up per region.
+- [ ] **Hard-coded PAL addresses looked up per region** — partly (F392):
+      all 24 named SDK functions the host uses come from a per-region
+      table. Not yet: unnamed code, data and engine addresses.
 - [ ] Game module built and booted from the US discs.
 
 ## Why this order

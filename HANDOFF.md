@@ -186,8 +186,9 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
 4. ~~Pick the region from the disc.~~ Done (F390); US is refused as not
    ready until 5 and 6 are done.
 5. ~~Generate the patch table per region.~~ Done (F391).
-6. Look up the 68 named function addresses in the host by name from the
-   region's map, and work out the rest of the 132 one at a time.
+6. ~~Look up the named function addresses per region.~~ Done for all 24
+   used in code (F392). Next: the unnamed, data and engine addresses, one at
+   a time.
 
 The 2026-09-25 open problems below still stand, and need a working US build
 before this fork can test them.
@@ -16530,3 +16531,34 @@ instead of 10 s because of the second sweep.
 
 US stays not ready: the host still has PAL function addresses of its own
 (F388 counted 68 named ones) and the engine names are incomplete.
+
+### F392 — the host's named SDK addresses come from a per-region table
+
+Correction to F388 first: its "68 named PAL functions" counted the 39 entries
+of the generated patch table, which F391 made per region. Outside it, 34
+named PAL function addresses remain in `host/`, `runtime/` and `game/`; 24
+are used in code, all in `host/main.c`, and 10 appear only in comments.
+
+Release builds do not ship `config/`, so the host cannot look names up in
+the symbol maps at run time. Instead `config/host-functions.txt` lists the 24
+names and `tools/gen-guest-addrs.py` compiles one address array per region
+into `runtime/os/guest_addrs.c`:
+
+    python3 tools/gen-guest-addrs.py \
+        --region GGSPA4=config/symbols/GGSPA4/main.dol.symbols.txt \
+        --region GGSEA4=config/symbols/GGSEA4/main.dol.symbols.txt \
+        --names config/host-functions.txt \
+        --out-c runtime/os/guest_addrs.c --out-h runtime/os/guest_addrs.h
+
+The generator fails if a name is missing from any region. Code reads an
+address as `MGS_GUEST(OSLink)`, one indexed load from the active region's
+array; `mgs_guest_select(game_id)` is called with `mgs_patch_select` once
+disc 1 has given the region. 28 literals in `host/main.c` were replaced: the
+memset/`__fill_mem`/memcpy and interrupt checks in the dispatch path, the
+`__OSDispatchInterrupt` and `OSLink` hooks, and the `MGS_TRACE_*` hooks.
+
+`test_guest_addrs` checks every name in both regions against that region's
+symbol map, so for PAL each `MGS_GUEST()` is the literal it replaced. Not
+run against a PAL disc here (this fork has none). Still PAL-only: the
+unnamed addresses (one is the `trace_dsp_initcb` hook at 0x80032924), the
+low-memory and data addresses, and 19 engine addresses.
