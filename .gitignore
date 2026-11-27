@@ -1,6 +1,3 @@
-# ---- Local working notes — never committed ----
-CLAUDE.md
-
 # ---- Vendored / fetched dependencies ----
 # extern/ holds DolRecomp, SDL3, volk, VMA, spdlog and anything else pulled in
 # from upstream. These are separate git repositories with their own history and
