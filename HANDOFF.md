@@ -208,9 +208,11 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
 9. The US game runs at 60 Hz, not 50 (F402): headless it measures about
    46 fps against a 60 fps target. US stays `ready = 0` in `host/region.c`
    until Jeff has seen it in a window and heard it.
-10. Open from this round: OSLink is never observed since F384 (F398), so
-    the traces gated on it never start; `HEAP_COUNT` is 8 where the US
-    engine has 6 heaps (F399); F399's fix is unverified on PAL.
+10. ~~OSLink is never observed since F384 (F398), so the traces gated on it
+    never start.~~ Done (F403): the link is read from the linked module,
+    the `[link]` check prints again and the engine traces start.
+    Still open from this round: `HEAP_COUNT` is 8 where the US engine has
+    6 heaps (F399); F399's fix is unverified on PAL.
 
 A new machine is set up with `tools/setup-linux.sh`, and a region is built
 and booted with `tools/region-build.sh` (F395). Both were run end to end on
@@ -17097,3 +17099,44 @@ across runs made under different load.
 
 The `audio:` line is relabelled `AI/DSP register model (not the mixer; see
 "AX mixer" above)` (F398).
+
+### F403 — The link is checked again: read from the linked module when OSLink is not seen
+
+**Believed.** `host/module.h`: "OSLink runs with the game's own argument;
+the host only checks that the game allocated where the code expects, and
+forces it if not." Every run printed a `[link]` line (F355).
+
+**Measured.** That check has not run since F384. The OSLink watch is a pc
+comparison at dispatch boundaries, and since F384 only the patch-table
+functions carry the entry guard, so the game's direct call to OSLink never
+passes through dispatch (F398). A US boot printed no `[link]` line and
+`OSLink not observed`, and the traces that wait for the link
+(`task_mask_watch`, the movie traces) never started. Nothing verified that
+the game's `.bss` was where the engine was generated to expect it; F394
+had to read it from a memory dump by hand.
+
+**Result.** No regenerate was needed. When the run loop first sees a pc in
+the overlay and OSLink was not seen, `host/module.c`
+(`watch_from_linked_module`) reads the result out of the module's own
+section table, which OSLink has filled in by then: the module at
+`MGS_OVERLAY_MODULE_ADDR` (0x7F008000, new define) and `.bss` as the entry
+whose size is the header's bssSize. A 60 s US boot now prints
+
+    [link] overlay .bss 0x8054A180: the game's own allocation, as recompiled (read from the linked module; OSLink itself was not seen)
+    [engine] task mask -> 0x00000000  (running)
+    [engine] task mask -> 0x00000001  (levels gated: the game is parked)
+    [engine] task mask -> 0x00000000  (running)
+    OSLink saw: module 0x7F008000  bss 0x8054A180
+
+with 0 fallbacks, `unhandled: 0`, 45.11 fps at 60 Hz, 28/28 tests.
+
+**It is a check, not a correction.** OSLink has already run, so a
+mismatch is reported (with the `--rel-bss` to regenerate with) and not
+forced. The post-link callback (`mgs_clear_overlay_bss`) is deliberately
+not run from this path: it was not running before either, and it clears
+the place `.bss` occupied before F355, not where it is now. Whether that
+callback should be deleted is open. If OSLink is ever seen directly again
+(added to the guarded entries), the original path still takes it first.
+
+**Not run on PAL.** The path is region-independent, and the module
+address is the `--rel-base` both regions are generated with.

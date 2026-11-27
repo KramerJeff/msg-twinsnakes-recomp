@@ -228,6 +228,9 @@ run it.
       second PC; engine `.bss` at 0x8054A180, as PAL. Audio runs (F398):
       the AX mixer produces non-silent output on US; the earlier "audio
       stopped" line was the register model, which reads the same on PAL.
+      The host checks the link again on every run (F403): `.bss` is where
+      the engine was generated to expect it. The US game runs at 60 Hz,
+      about 45 fps headless (F402).
       Not yet: seen in a window, audio heard by Jeff.
 - [ ] **US Windows build** — partly (F397): the Windows-target code is
       generated (2,291 + 21,576 COFF chunks, 0 errors) and the release

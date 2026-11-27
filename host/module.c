@@ -1160,6 +1160,64 @@ int mgs_module_watch_result(uint32_t* r3, uint32_t* r4)
     return 1;
 }
 
+/* OSLink WAS NOT SEEN: READ THE RESULT OUT OF THE LINKED MODULE (F403).
+ *
+ * The watch above is a pc comparison at dispatch boundaries. Since F384 only
+ * the patch-table functions carry the entry guard, so the game's direct call
+ * to OSLink never comes through dispatch and the watch never fires: no
+ * `[link]` line, no check that the game allocated .bss where the engine was
+ * recompiled to expect it, and none of the traces that wait for the link.
+ *
+ * The first overlay pc the run loop sees is after linking, and by then
+ * OSLink has written each section's address into the module's own section
+ * table. So the same two values are read from there: the module is at its
+ * load address and .bss is the entry whose size is the header's bssSize.
+ *
+ * It is a check and not a correction: OSLink has already run with the
+ * game's own argument, so a mismatch can only be reported. The post-link
+ * callback is not run from here either. It was not running before this
+ * (nothing was seen), and it clears where .bss was before F355. */
+#define REL_HDR_NUM_SECTIONS 0x0Cu
+#define REL_HDR_SECTION_INFO 0x10u
+#define REL_HDR_BSS_SIZE     0x20u
+
+static void watch_from_linked_module(void* cpu)
+{
+    uint32_t module = MGS_OVERLAY_MODULE_ADDR;
+    uint32_t count = mgs_module_guest_read32(cpu, module + REL_HDR_NUM_SECTIONS);
+    uint32_t info  = mgs_module_guest_read32(cpu, module + REL_HDR_SECTION_INFO);
+    uint32_t size  = mgs_module_guest_read32(cpu, module + REL_HDR_BSS_SIZE);
+    uint32_t bss = 0u, i;
+
+    if (info < 0x01000000u) info += module;          /* not yet an address */
+    if (count && count <= 64u && size)
+        for (i = 0; i < count; ++i)
+            if (mgs_module_guest_read32(cpu, info + i * 8u + 4u) == size) {
+                bss = mgs_module_guest_read32(cpu, info + i * 8u) & ~3u;
+                break;
+            }
+
+    s_watch_r3 = module;
+    s_watch_r4 = bss;
+    s_watch_seen = 1;
+    s_linked_done = 1;
+
+    if (bss == MGS_OVERLAY_BSS_ADDR)
+        fprintf(stderr, "[link] overlay .bss 0x%08X: the game's own allocation, "
+                        "as recompiled (read from the linked module; OSLink "
+                        "itself was not seen)\n", bss);
+    else if (bss)
+        fprintf(stderr, "[link] WARNING: the game linked overlay .bss at 0x%08X "
+                        "but the recompiled code has it at 0x%08X. OSLink was "
+                        "not seen, so this was not corrected: regenerate the "
+                        "engine with --rel-bss 0x%08X\n",
+                bss, MGS_OVERLAY_BSS_ADDR, bss);
+    else
+        fprintf(stderr, "[link] WARNING: OSLink was not seen and the module "
+                        "header at 0x%08X could not be read; overlay .bss not "
+                        "checked\n", module);
+}
+
 void mgs_module_set_display(void (*fn)(void));
 void mgs_module_set_display(void (*fn)(void)) { s_display = fn; }
 
@@ -2142,6 +2200,11 @@ MgsRunResult mgs_module_run(const MgsModule* mod, void* cpu, uint64_t max_steps)
                 }
             }
         }
+
+        /* The call went past unseen and the overlay is now running. */
+        if (s_watch_addr && !s_watch_seen &&
+            pc >= 0x7E000000u && pc < 0x80000000u)
+            watch_from_linked_module(cpu);
 
         /* The check, not the call: this is the per-step path and
          * the trace is off in every normal run. */

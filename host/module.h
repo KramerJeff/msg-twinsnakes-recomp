@@ -112,6 +112,11 @@ void mgs_dump_tasks(void* cpu, uint32_t rel_bss);
  * that the game allocated where the code expects, and forces it if not. */
 #define MGS_OVERLAY_BSS_ADDR 0x8054A180u
 
+/* Where the game loads the engine module, in the second window. The same in
+ * both regions; it is the `--rel-base` the engine is generated with
+ * (tools/region-build.sh). */
+#define MGS_OVERLAY_MODULE_ADDR 0x7F008000u
+
 void mgs_clear_overlay_bss(void* cpu, uint32_t module);
 void* mgs_module_symbol(const MgsModule* mod, const char* name);
 

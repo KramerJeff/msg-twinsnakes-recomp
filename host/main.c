@@ -3522,7 +3522,7 @@ int main(int argc, char** argv)
                              * nothing: a dump that never appears taught me
                              * nothing for several runs. */
                             if (!mgs_module_watch_result(&mod_, &bss_)) {
-                                mod_ = 0x7F008000u;
+                                mod_ = MGS_OVERLAY_MODULE_ADDR;
                                 bss_ = 0u;
                                 printf("OSLink not observed; assuming the "
                                        "overlay at 0x%08X\n", mod_);
