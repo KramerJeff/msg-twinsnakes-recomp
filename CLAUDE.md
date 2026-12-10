@@ -16,10 +16,13 @@ the committed documents say about it.
 
 The documents are large. Do not load them whole.
 
-1. **`HANDOFF.md`, lines ~167-560 only.** "STATE, 2026-09-25" gives the
-   current state and the open problems in order. "NEXT, IN ORDER" is the older
-   plan, mostly done. "WHAT NOT TO RE-PROPOSE" lists approaches that were
-   tried, measured and rejected. **Read that list before proposing anything.**
+1. **`HANDOFF.md`, from the first `## STATE` to `## Findings` only**
+   (`grep -n "^## " HANDOFF.md` for line numbers; they drift). The newest
+   STATE section is the current state: "2026-11-27" (US discs), then
+   "2026-09-25" for the open rendering and pacing problems. "NEXT, IN ORDER"
+   is the older plan, mostly done. "WHAT NOT TO RE-PROPOSE" lists approaches
+   that were tried, measured and rejected. **Read all of it before proposing
+   anything.**
 2. **`MILESTONES.md`, the status table at the top (lines ~18-52)**, then the
    checklist for the phase you are working in.
 3. **`twin-snakes-native-port-design.md`**: the architecture. It is binding
@@ -117,7 +120,7 @@ extracts, generates, builds and boots one region's game module (F395).
 tools/bootstrap.sh                      # fetch the pinned deps (deps.lock) into extern/
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-ctest --test-dir build                  # tests/ — 21 unit tests
+ctest --test-dir build                  # tests/; all must pass (28 at F406)
 python3 tools/progress.py --check       # rule 14
 ```
 
@@ -133,11 +136,25 @@ needs a password there, and `python3 tools/progress.py --check` cannot run
 because it needs PAL phase-0 outputs this fork never made (HANDOFF, "SETTING
 UP A NEW PC").
 
-## Open work at hand-over (2026-09-25)
+Windows exe/DLL on this PC: Docker is unusable (F397), so build with MinGW
+installed in WSL itself, following F405's steps (`mingw64.cmake`, SDL3 mingw
+release in `~/sdl3-mingw`, `MGS_PREBUILT_SHADERS=build/runtime/shaders`).
+Output goes to `build/windows-GGSEA4/twin-snakes/` on the Windows side. The
+MinGW host build stops at `test_disc_locate` (POSIX `setenv`; F406). This
+is known and the exe still builds.
 
-Taken from HANDOFF "STATE, 2026-09-25". Check there for updates.
+## Open work
 
-1. Gameplay frame rate: about 30 fps average against a 50 fps target.
+From HANDOFF's STATE sections. Check there for updates.
+
+US (2026-11-27 onward): US is `ready = 1` (F406). The target is 60 Hz, not
+50; it measures about 46 fps headless (F402). Jeff has not yet looked at the
+F406 Windows rebuild in a window. PAL is unverified (no PAL discs). Five
+engine functions (F401) and three data symbols (F404) are unplaced.
+
+From 2026-09-25 (PAL-era, still open):
+
+1. Gameplay frame rate: about 30 fps average against a 50 fps target (PAL).
 2. Camera clipping: floors and walls beside the camera vanish. F357 partly
    fixes this.
 3. Presentation cadence: a cutscene is sometimes shown at 48 fps instead of 25.
