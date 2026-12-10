@@ -161,10 +161,10 @@ stage_boot() {
   # ceiling so SECS is what ends the run; a caller's MGS_STEPS still wins.
   local steps="${MGS_STEPS:-1000000000000}"
   if [ "$dry" -eq 1 ]; then
-    echo "MGS_ALLOW_UNFINISHED_REGION=1 MGS_NO_GPU=1 MGS_RUN_SECONDS=$secs MGS_STEPS=$steps $host --headless --disc1 $disc --module $module > $out/boot.log"
+    echo "MGS_NO_GPU=1 MGS_RUN_SECONDS=$secs MGS_STEPS=$steps $host --headless --disc1 $disc --module $module > $out/boot.log"
     return
   fi
-  (cd "$root" && MGS_ALLOW_UNFINISHED_REGION=1 MGS_NO_GPU=1 MGS_RUN_SECONDS="$secs" MGS_STEPS="$steps" \
+  (cd "$root" && MGS_NO_GPU=1 MGS_RUN_SECONDS="$secs" MGS_STEPS="$steps" \
     timeout $((secs + 60)) "$host" --headless --disc1 "$disc" --module "$module") > "$out/boot.log" 2>&1 || true
   grep -E '^region:|reached the fallback|MGS_RUN_SECONDS reached|^stopped after' "$out/boot.log" || true
   echo "log: $out/boot.log"

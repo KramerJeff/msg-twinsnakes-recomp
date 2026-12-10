@@ -40,7 +40,7 @@ if (ROOT / "tools/region-build.sh").is_file():
 
     expect = {
         "GGSEA4": ["discs/GGSEA4/disc1/files/shared/mgso.rel", "--rel-bss 0x8054A180",
-                   "k_patches_GGSEA4", "-DGAME_ID=GGSEA4", "MGS_ALLOW_UNFINISHED_REGION=1"],
+                   "k_patches_GGSEA4", "-DGAME_ID=GGSEA4"],
         "GGSPA4": ["discs/GGSPA4/disc1/files/shared/mgso_pal.rel", "--rel-bss 0x8054A180",
                    "k_patches_GGSPA4", "-DGAME_ID=GGSPA4"],
     }
@@ -52,6 +52,8 @@ if (ROOT / "tools/region-build.sh").is_file():
         # F396: the headless host stops at 40,000,000 steps unless MGS_STEPS
         # is set, which a fast PC reaches before SECS. boot must raise it.
         check("MGS_STEPS=" in r.stdout, f"{game_id} boot does not raise the step ceiling (MGS_STEPS)")
+        # Both regions are ready, so boot must not need the override.
+        check("MGS_ALLOW_UNFINISHED_REGION" not in r.stdout, f"{game_id} boot still sets MGS_ALLOW_UNFINISHED_REGION")
 
     r = subprocess.run(["bash", "tools/region-build.sh", "GGSEA4", "--dry-run", "boot"], cwd=ROOT,
                        capture_output=True, text=True, env={**os.environ, "MGS_STEPS": "12345"})

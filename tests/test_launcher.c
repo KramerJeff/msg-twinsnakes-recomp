@@ -81,7 +81,7 @@ int main(void)
             st = mgs_launcher_check_disc(path, n, msg, sizeof msg);
             if (st == MGS_DISC_MISSING) continue;
             printf("disc %u: %s -> %s\n", n, path, msg);
-            CHECK(st == MGS_DISC_NOT_READY);
+            CHECK(st == MGS_DISC_OK);
             CHECK(strstr(msg, "North American") != NULL);
         }
     }

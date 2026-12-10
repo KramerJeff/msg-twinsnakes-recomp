@@ -10,7 +10,7 @@ static const MgsRegion k_regions[] = {
     { "GGSEA4", "North American release",
       "4864afb5eacc8dd11ad98dbf14f79053767d7a6d",
       "239b8426c412b7c58490ccc6e4b7c0c6d78a0340",
-      "shared/mgso.rel", "mgso.rel.symbols.txt", 0 },
+      "shared/mgso.rel", "mgso.rel.symbols.txt", 1 },
 };
 
 unsigned mgs_region_count(void)

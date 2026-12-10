@@ -62,7 +62,7 @@ int main(void)
         CHECK(!strcmp(pal->rel_symbols, "mgso_pal.rel.symbols.txt"));
     }
     if (us) {
-        CHECK(!us->ready);
+        CHECK(us->ready);
         CHECK(!strcmp(us->rel_path, "shared/mgso.rel"));
         CHECK(!strcmp(us->rel_symbols, "mgso.rel.symbols.txt"));
     }
@@ -72,10 +72,16 @@ int main(void)
 
     CHECK(mgs_region_runnable(pal, NULL));
     CHECK(mgs_region_runnable(pal, "0"));
-    CHECK(!mgs_region_runnable(us, NULL));
-    CHECK(!mgs_region_runnable(us, ""));
-    CHECK(!mgs_region_runnable(us, "0"));
-    CHECK(mgs_region_runnable(us, "1"));
+    CHECK(mgs_region_runnable(us, NULL));
+    CHECK(mgs_region_runnable(us, "0"));
+    if (us) {   /* A release not marked ready runs only when asked to. */
+        MgsRegion unfinished = *us;
+        unfinished.ready = 0;
+        CHECK(!mgs_region_runnable(&unfinished, NULL));
+        CHECK(!mgs_region_runnable(&unfinished, ""));
+        CHECK(!mgs_region_runnable(&unfinished, "0"));
+        CHECK(mgs_region_runnable(&unfinished, "1"));
+    }
     CHECK(!mgs_region_runnable(NULL, "1"));
 
     if (failures) {

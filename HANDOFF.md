@@ -210,9 +210,9 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
    The engine addresses are done (F399, F400): no PAL engine address is
    left in code the US build runs.
 9. The US game runs at 60 Hz, not 50 (F402): headless it measures about
-   46 fps against a 60 fps target. US is still `ready = 0` in
+   46 fps against a 60 fps target. ~~US is still `ready = 0` in
    `host/region.c`; Jeff has now seen and heard it (F405), so setting it
-   is his decision.
+   is his decision.~~ Jeff decided: US is `ready = 1` (F406).
 10. ~~OSLink is never observed since F384 (F398), so the traces gated on it
     never start.~~ Done (F403): the link is read from the linked module,
     the `[link]` check prints again and the engine traces start.
@@ -223,8 +223,11 @@ functions; the engine (`mgso.rel`) was changed between regions and does not.
     build in a window (needs the Windows build, F397).~~ Done on Windows
     (F405). The Windows build Jeff saw was made before F399-F404; rebuild
     it from the current tree (F405's steps) before judging those changes
-    in a window. Then: set `ready = 1` in `host/region.c` and merge
-    `us-module-build`.
+    in a window. ~~Then: set `ready = 1` in `host/region.c` and merge
+    `us-module-build`.~~ Done (F406): `us-module-build` was already merged
+    into `main`; US is ready, and the Windows exe and DLL were rebuilt
+    from the current tree. Jeff has not yet looked at that rebuild in a
+    window.
 
 A new machine is set up with `tools/setup-linux.sh`, and a region is built
 and booted with `tools/region-build.sh` (F395). Both were run end to end on
@@ -294,8 +297,8 @@ work (F395); this is the order to run them in, and what they need.
 
 **Things to know**
 
-- US is marked not ready (F390). The host refuses it unless
-  `MGS_ALLOW_UNFINISHED_REGION=1` is set; the `boot` stage sets it.
+- US is marked ready (F406), so it needs no override. A release marked
+  not ready is refused unless `MGS_ALLOW_UNFINISHED_REGION=1` is set.
 - `tools/region-build.sh --help` lists the stages and the environment
   variables: `MGS_OUT` (output folder), `MGS_EXTERN`, `JOBS`, `DISC1`,
   `SECS`. `--dry-run` prints the commands without running them.
@@ -308,8 +311,9 @@ work (F395); this is the order to run them in, and what they need.
   without `--headless`. Windows 10 has no WSLg, so on Windows 10 there is
   no window and no sound from WSL (F396). Build for Windows instead: F405
   lists the steps that worked without Docker.
-- Until `us-module-build` is merged into `main`, add
-  `-b us-module-build` to the clone in step 1 (F396).
+- ~~Until `us-module-build` is merged into `main`, add
+  `-b us-module-build` to the clone in step 1 (F396).~~ Merged; the
+  default branch is enough (F406).
 - If `progress.py --check` fails with `build/phase0/main.symbols.txt` not
   found: it needs PAL phase-0 outputs this fork never made. Known, not a
   setup fault.
@@ -17281,3 +17285,40 @@ and F398's audio is heard, not only counted. The F397 blockers hold for
 `build.sh` (Docker) but not for building: MinGW in WSL is enough. Not
 measured: frame rate, presentation cadence, how far the game gets, a save.
 Not done: a Docker-free route in `build.sh`, or a script for these steps.
+
+### F406 — US is marked ready, and the Windows build is rebuilt from the current tree
+
+**Believed** (F390, F405). US was `ready = 0` in `host/region.c`, so the
+host and launcher refused it unless `MGS_ALLOW_UNFINISHED_REGION=1` was set.
+After F405, setting it was Jeff's call, and so was merging `us-module-build`.
+The Windows build Jeff saw was made before F399-F404.
+
+**Done.** Jeff asked for US to be marked ready (2026-12-09).
+`us-module-build` was already at the same commit as `main` (`2680ef1`) on
+GitHub; the local leftover branches (`us/audio`, `us/engine-addrs`,
+`us/win-build`, `backup/windows-build-a4874d1`, `f397-before-rebase`) hold
+only older copies of commits on `main`. Changes: `ready = 1` for GGSEA4;
+`region` test expects US ready and checks the override on a not-ready copy;
+`launcher` test expects `MGS_DISC_OK` for the US discs; `region-build.sh
+boot` no longer sets the override, and `setup_scripts` checks it does not.
+
+**Measured.**
+- `ctest --test-dir build`: 28 of 28 pass. The `launcher` test read both US
+  discs: "Disc 1 of the North American release; executables verified."
+- `tools/region-build.sh GGSEA4 boot` (Linux, headless, 60 s, no override
+  set): `region: GGSEA4`, no fallback, `MGS_RUN_SECONDS reached`.
+- Windows: `cmake --build build/windows/host` and
+  `build/windows/module-GGSEA4` with F405's MinGW setup. `twin-snakes.exe`
+  (7,670,598 bytes) and `gGGSEA4_recomp.dll` (272,881,368 bytes) rebuilt
+  and copied to `build/windows-GGSEA4/twin-snakes/` on the Windows side;
+  `play-us.bat` no longer sets the override. Run on Windows 10 headless
+  for 20 s with no override: `region: GGSEA4`, the `[link]` check prints
+  `.bss 0x8054A180`, `MGS_RUN_SECONDS reached`, exit 0.
+- The MinGW host build stops on `tests/test_disc_locate.exe`: it calls
+  POSIX `setenv`/`unsetenv`, which MinGW's C library does not have. Already
+  there before this change, and the exe still builds; a Windows build of
+  the tests needs `_putenv_s` there.
+
+**Result.** US runs without the override on Linux and on Windows. Not done:
+Jeff has not looked at the rebuilt Windows build in a window (it now has
+F399-F404); PAL is still unverified (no PAL discs).

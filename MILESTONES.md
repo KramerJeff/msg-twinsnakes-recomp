@@ -210,7 +210,7 @@ run it.
       The US main.dol has no `printf` (F401).
 - [x] **The host picks its region from disc 1's ID** (F390): region table
       checked against each config by `region` test; US recognised and refused
-      as not ready.
+      as not ready, until Jeff marked it ready (F406).
 - [x] **Patch table generated per region** (F391): both regions patch all
       39 functions, selected at start-up from disc 1's region.
 - [x] **Hard-coded PAL addresses looked up per region** (F392, F394,
@@ -225,15 +225,17 @@ run it.
       headless step ceiling so its time limit ends the run.
 - [x] **Game module built and booted from the US discs** (F393, F394,
       F396, F398, F405): built (`-DGAME_ID=GGSEA4`), runs 90 s headless
-      behind `MGS_ALLOW_UNFINISHED_REGION=1` with 0 fallbacks, and 60 s on a
+      with 0 fallbacks (no override since F406), and 60 s on a
       second PC; engine `.bss` at 0x8054A180, as PAL. Audio runs (F398):
       the AX mixer produces non-silent output on US; the earlier "audio
       stopped" line was the register model, which reads the same on PAL.
       The host checks the link again on every run (F403): `.bss` is where
       the engine was generated to expect it. The US game runs at 60 Hz,
       about 45 fps headless (F402).
-      Seen in a window and heard by Jeff, on native Windows (F405). Not
-      tried: a Linux window.
+      Seen in a window and heard by Jeff, on native Windows (F405). Marked
+      ready (F406); the Windows build is rebuilt from the current tree and
+      runs headless on Windows without the override, not yet looked at in
+      a window. Not tried: a Linux window.
 - [ ] **US Windows build** — partly (F397, F405): the Windows-target code
       is generated (2,291 + 21,576 COFF chunks, 0 errors) and the release
       scripts take a game ID. The DLL is linked and runs on Windows, built
